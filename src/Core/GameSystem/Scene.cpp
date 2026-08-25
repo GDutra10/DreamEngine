@@ -44,7 +44,7 @@ void Scene::SetMainCameraEntity(Entity* entity)
     m_pMainCameraEntity = entity;
 }
 
-int Scene::InstantiatePrefab(const char* resourceId)
+int Scene::InstantiatePrefab(const char* resourceId, glm::vec3 position)
 {
     LoggerSingleton::Instance().LogTrace("Scene::IntantiatePrefab -> Start -> resource id: " + std::string(resourceId));
     
@@ -56,10 +56,10 @@ int Scene::InstantiatePrefab(const char* resourceId)
         return -1;
     }
 
-    return InstantiatePrefab(prefab->root, -1);
+    return InstantiatePrefab(prefab->root, position, -1);
 }
 
-int Scene::InstantiatePrefab(PrefabEntityDefinition& definition, int parentId)
+int Scene::InstantiatePrefab(PrefabEntityDefinition& definition, glm::vec3 position, int parentId)
 {
     Entity* parent = parentId >= 0 
         ? m_pEntityManager->GetEntityById(parentId, true)
@@ -73,8 +73,14 @@ int Scene::InstantiatePrefab(PrefabEntityDefinition& definition, int parentId)
 
     entity->ApplyDefinition(definition.entity);
 
+    if (parentId <= -1)
+    {
+        TransformComponent& transformComponent = entity->GetComponent<TransformComponent>();
+        transformComponent.SetPosition(position);
+    }
+
     for (auto& child : definition.children)
-        InstantiatePrefab(child, entity->GetId());
+        InstantiatePrefab(child, position, entity->GetId());
 
     return entity->GetId();
 }

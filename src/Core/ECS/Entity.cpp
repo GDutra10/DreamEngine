@@ -5,18 +5,9 @@
 
 #include "../Resources/ResourceManager.h"
 
-#include "../Systems/AudioSystem.h"
-
 using namespace DreamEngine::Core::ECS;
 using namespace DreamEngine::Core::GameSystem::Definitions;
 using namespace DreamEngine::Core::Resources;
-using namespace DreamEngine::Core::Systems;
-
-void Entity::Destroy() const
-{
-    AudioSystem::Instance().StopByEntity(m_id);
-    EntityMemoryPool::Instance().RemoveEntity(m_id);
-}
 
 bool Entity::GetIsActive() const
 {

@@ -36,7 +36,7 @@ CORE_API_C bool CORE_CALL Core_UiManagerSetFloat(uint32_t entityId, const char* 
 CORE_API_C bool CORE_CALL Core_UiManagerBindOnClickCallback(uint32_t entityId, const char* event, int eventId) noexcept;
 
 // scene manager
-CORE_API_C unsigned int CORE_CALL Core_SceneManagerCreateEntity(const char* tag, const char* name) noexcept;
+CORE_API_C unsigned int CORE_CALL Core_SceneManagerCreateEntity(const char* tag, const char* name, float x, float y, float z) noexcept;
 CORE_API_C bool CORE_CALL Core_SceneManagerDestroyEntity(uint32_t entityId) noexcept;
 CORE_API_C bool CORE_CALL Core_SceneManagerSetMainCamera(unsigned int entityId) noexcept;
 CORE_API_C bool CORE_CALL Core_SceneManagerSetShowCursor(bool showCursor) noexcept;
@@ -44,7 +44,7 @@ CORE_API_C bool CORE_CALL Core_SceneManagerSetGlobalLight(float r, float g, floa
 CORE_API_C bool CORE_CALL Core_SceneManagerChangeScene(const char* sceneName) noexcept;
 
 // resource manager
-CORE_API_C int CORE_CALL Core_PrefabInstantiate(const char* resourceId) noexcept;
+CORE_API_C int CORE_CALL Core_PrefabInstantiate(const char* resourceId, float positionX, float positionY, float positionZ) noexcept;
 
 // audio system
 CORE_API_C CoreAudioHandle CORE_CALL Core_AudioSystemPlay(const char* resourceId, CoreAudioPlayOptions options) noexcept;

@@ -116,7 +116,7 @@ bool CORE_CALL Core_UiManagerBindOnClickCallback(uint32_t entityId, const char* 
     return true;
 }
 
-unsigned int CORE_CALL Core_SceneManagerCreateEntity(const char* tag, const char* name) noexcept
+unsigned int CORE_CALL Core_SceneManagerCreateEntity(const char* tag, const char* name, float x, float y, float z) noexcept
 {
     Entity* entity = Application::Instance().GetGame()->GetActiveScene()->GetEntityManager()->AddEntity(tag);
 
@@ -126,12 +126,16 @@ unsigned int CORE_CALL Core_SceneManagerCreateEntity(const char* tag, const char
         entityName = name;
     }
 
+    TransformComponent& transformComponent = entity->GetComponent<TransformComponent>();
+    transformComponent.SetPosition({x, y , z});
+
     return entity->GetId();
 }
 
 bool CORE_CALL Core_SceneManagerDestroyEntity(uint32_t entityId) noexcept
 {
-    Entity* entity = Application::Instance().GetGame()->GetActiveScene()->GetEntityManager()->GetEntityById(entityId);
+    EntityManager* manager = Application::Instance().GetGame()->GetActiveScene()->GetEntityManager();
+    Entity* entity = manager->GetEntityById(entityId);
 
     if (entity == nullptr)
     {
@@ -140,7 +144,7 @@ bool CORE_CALL Core_SceneManagerDestroyEntity(uint32_t entityId) noexcept
         return false;
     }
 
-    entity->Destroy();
+    manager->RemoveEntity(entity);
 
     return true;
 }
@@ -180,7 +184,7 @@ bool CORE_CALL Core_SceneManagerChangeScene(const char* sceneName) noexcept
     return scene->ChangeScene(sceneName);
 }
 
-CORE_API_C int CORE_CALL Core_PrefabInstantiate(const char* resourceId) noexcept
+int CORE_CALL Core_PrefabInstantiate(const char* resourceId, float positionX, float positionY, float positionZ) noexcept
 {
     if (!resourceId)
         return -1;
@@ -191,7 +195,7 @@ CORE_API_C int CORE_CALL Core_PrefabInstantiate(const char* resourceId) noexcept
     if (!scene)
         return -1;
 
-    return scene->InstantiatePrefab(resourceId);
+    return scene->InstantiatePrefab(resourceId, {positionX, positionY, positionZ});
 }
 
 CoreAudioHandle CORE_CALL Core_AudioSystemPlay(const char* resourceId, CoreAudioPlayOptions options) noexcept

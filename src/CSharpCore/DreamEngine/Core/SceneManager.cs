@@ -1,26 +1,28 @@
 ﻿using System.Runtime.InteropServices;
 using DreamEngine.ECS;
+using DreamEngine.Math;
 
 namespace DreamEngine.Core;
 internal static class SceneManager
 {
     internal static class NativeMethods
     {
-
         [DllImport(
-            CoreConstants.DllName, 
+            CoreConstants.DllName,
             CallingConvention = CallingConvention.Cdecl,
             EntryPoint = "Core_SceneManagerCreateEntity")]
         public static extern uint CreateEntity(
             [MarshalAs(UnmanagedType.LPUTF8Str)] string tag,
-            [MarshalAs(UnmanagedType.LPUTF8Str)] string name);
+            [MarshalAs(UnmanagedType.LPUTF8Str)] string name,
+             float x,
+             float y,
+             float z);
 
         [DllImport(
             CoreConstants.DllName,
             CallingConvention = CallingConvention.Cdecl,
             EntryPoint = "Core_SceneManagerDestroyEntity")]
-        public static extern bool DestroyEntity(
-            [MarshalAs(UnmanagedType.LPUTF8Str)] uint entityId);
+        public static extern bool DestroyEntity(uint entityId);
 
         [DllImport(
             CoreConstants.DllName,
@@ -52,12 +54,15 @@ internal static class SceneManager
             CallingConvention = CallingConvention.Cdecl,
             EntryPoint = "Core_PrefabInstantiate")]
         public static extern int PrefabInstantiate(
-            [MarshalAs(UnmanagedType.LPUTF8Str)] string resourceId);
+            [MarshalAs(UnmanagedType.LPUTF8Str)] string resourceId,
+            float positionX,
+            float positionY,
+            float positionZ);
     }
 
-    internal static Entity CreateEntity(string tag, string name = "")
+    internal static Entity CreateEntity(string tag, string name, Vector3 position)
     {
-        var id = NativeMethods.CreateEntity(tag, name);
+        var id = NativeMethods.CreateEntity(tag, name, position.X, position.Y, position.Z);
 
         return new Entity
         {
@@ -67,9 +72,9 @@ internal static class SceneManager
 
     internal static bool DestroyEntity(uint entityId) => NativeMethods.DestroyEntity(entityId);
 
-    internal static bool PrefabInstantiate(string resourceId)
+    internal static bool PrefabInstantiate(string resourceId, Vector3 position)
     {
-        var id = NativeMethods.PrefabInstantiate(resourceId);
+        var id = NativeMethods.PrefabInstantiate(resourceId, position.X, position.Y, position.Z);
 
         return id >= 0;
     }

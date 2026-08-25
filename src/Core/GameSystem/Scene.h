@@ -46,8 +46,8 @@ class CORE_API Scene
     void SetMainCameraEntity(Entity* entity);
     
     // its ok for now, but must be moved to elsewhere
-    int InstantiatePrefab(const char* resourceId);
-    int InstantiatePrefab(PrefabEntityDefinition& definition, int parentId = -1);
+    int InstantiatePrefab(const char* resourceId, glm::vec3 position);
+    int InstantiatePrefab(PrefabEntityDefinition& definition, glm::vec3 position, int parentId = -1);
     
     std::string GetName() const { return m_name; }
 

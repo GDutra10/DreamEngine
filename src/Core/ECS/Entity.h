@@ -22,7 +22,6 @@ class CORE_API Entity
 
    public:
     EntityData entityData = {};
-    void Destroy() const;
     bool GetIsActive() const;
     size_t GetId() const;
     std::string& GetTag();
