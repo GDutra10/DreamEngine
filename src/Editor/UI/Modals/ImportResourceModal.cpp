@@ -1,6 +1,6 @@
 #include "ImportResourceModal.h"
 
-#include "../../../Core/Loggers/LoggerSingleton.h"
+#include "../../../Core/Loggers/Logger.h"
 #include "../../Vendors/imgui/imgui.h"
 
 using namespace DreamEngine::Editor::UI::Modals;
@@ -65,15 +65,15 @@ void ImportResourceModal::DrawContent()
     // Add Shader
     ImGui::Text("Shader");
     if (ImGui::Button("Add##import.resource.add.shader", buttonSize))
-        LoggerSingleton::Instance().LogWarning("Add shader not implemented yet");
+        Logger::LogWarning<ImportResourceModal>("Add shader not implemented yet");
     ImGui::SameLine();
     if (ImGui::Button("Import##import.resource.import.shader", buttonSize))
-        LoggerSingleton::Instance().LogWarning("Import shader not implemented yet");
+        Logger::LogWarning<ImportResourceModal>("Import shader not implemented yet");
 
     // Import Texture
     ImGui::Text("Texture");
     if (ImGui::Button("Import##import.resource.import.texture", buttonSize))
-        LoggerSingleton::Instance().LogWarning("Import texture not implemented yet");
+        Logger::LogWarning<ImportResourceModal>("Import texture not implemented yet");
 
     // Import Model
     ImGui::Text("Model");

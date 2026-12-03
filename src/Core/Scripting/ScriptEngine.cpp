@@ -5,7 +5,7 @@
 #include <regex>
 #include <vector>
 
-#include "../Loggers/LoggerSingleton.h"
+#include "../Loggers/Logger.h"
 
 #ifndef SCRIPT_ENGINE_ASSEMBLY_NAME
 #define SCRIPT_ENGINE_ASSEMBLY_NAME "DreamEngine"
@@ -62,7 +62,7 @@ std::string ScriptEngine::FindCoreCLRPath()
     if (envPath && std::filesystem::exists(envPath))
     {
         std::string envPathStr = std::string(envPath);
-        LoggerSingleton::Instance().LogTrace("Using CORECLR_PATH from environment: " + envPathStr);
+        Logger::LogTrace<ScriptEngine>("Using CORECLR_PATH from environment: " + envPathStr);
         return envPathStr;
     }
 
@@ -87,7 +87,7 @@ std::string ScriptEngine::FindCoreCLRPath()
         }
         if (!latest.empty())
         {
-            LoggerSingleton::Instance().LogTrace("Using latest detected CoreCLR version: " + latest);
+            Logger::LogTrace<ScriptEngine>("Using latest detected CoreCLR version: " + latest);
             return NormalizePath(latest);
         }
     }
@@ -101,10 +101,10 @@ void ScriptEngine::LoadAssembly(const std::string& assemblyPath)
     {
         m_spAssemblyInitializeDelegate(assemblyPath.c_str());
         m_isAssemblyLoaded = true;
-        LoggerSingleton::Instance().LogInfo("ScriptEngine::LoadAssembly -> Assembly loaded successfully!");
+        Logger::LogInfo<ScriptEngine>("Assembly loaded successfully!");
     }
     else
-        LoggerSingleton::Instance().LogWarning("ScriptEngine::LoadAssembly -> The Script Engine already have assembly loaded!");
+        Logger::LogWarning<ScriptEngine>("The Script Engine already have assembly loaded!");
 }
 
 void ScriptEngine::UnloadAssembly()
@@ -115,19 +115,19 @@ void ScriptEngine::UnloadAssembly()
         m_isAssemblyLoaded = false;
     }
     else
-        LoggerSingleton::Instance().LogWarning("ScriptEngine::UnloadAssembly -> The Script Engine does not have any assembly loaded!");
+        Logger::LogWarning<ScriptEngine>("The Script Engine does not have any assembly loaded!");
 }
 
 void ScriptEngine::Shutdown()
 {
-    LoggerSingleton::Instance().LogTrace("ScriptEngine::Shutdown -> start");
+    Logger::LogTrace<ScriptEngine>("Start");
 
     // Shutdown CoreCLR
     int shutdownStatus = m_spCoreClrShutdown(m_spHostHandle, m_sDomainId);
 
     if (shutdownStatus != 0)
     {
-        LoggerSingleton::Instance().LogError("ScriptEngine::Initialize -> CoreCLR shutdown failed with error code: ");
+        Logger::LogError<ScriptEngine>("CoreCLR shutdown failed with error code: ");
         return;
     }
 
@@ -166,13 +166,13 @@ void ScriptEngine::ProcessCollisionEvent(uint32_t entityId, uint32_t otherEntity
 
 std::vector<ScriptInfo> ScriptEngine::GetClassInfoList()
 {
-    LoggerSingleton::Instance().LogTrace("ScriptEngine::GetClassInfoList -> Start");
+    Logger::LogTrace<ScriptEngine>("Start");
 
     std::vector<ScriptInfo> scriptInfo;
 
     if (!IsRunning())
     {
-        LoggerSingleton::Instance().LogWarning("Script Engine is not running!");
+        Logger::LogWarning<ScriptEngine>("Script Engine is not running!");
 
         return scriptInfo;
     }
@@ -185,7 +185,7 @@ std::vector<ScriptInfo> ScriptEngine::GetClassInfoList()
 
     if (result == nullptr || count == 0)
     {
-        LoggerSingleton::Instance().LogWarning("No classes found inheriting from Script!");
+        Logger::LogWarning<ScriptEngine>("No classes found inheriting from Script!");
 
         return scriptInfo;
     }
@@ -229,13 +229,13 @@ std::string ScriptEngine::BuildTpaList(const std::string& coreClrPath)
 
 bool ScriptEngine::LoadCoreCLR(const std::string& coreClrPath)
 {
-    LoggerSingleton::Instance().LogTrace("ScriptEngine::LoadCoreCLR -> Start");
+    Logger::LogTrace<ScriptEngine>("Start");
 
     m_pCoreClrLibrary = LoadLibrary((coreClrPath + "\\coreclr.dll").c_str());
 
     if (!m_pCoreClrLibrary)
     {
-        LoggerSingleton::Instance().LogError("ScriptEngine::LoadCoreCLR -> Failed to load CoreCLR.");
+        Logger::LogError<ScriptEngine>("Failed to load CoreCLR.");
 
         return false;
     }
@@ -247,7 +247,7 @@ bool ScriptEngine::LoadCoreCLR(const std::string& coreClrPath)
 
     if (!m_spCoreClrInitialize || !m_spCoreClrCreateDelegate || !m_spCoreClrShutdown)
     {
-        LoggerSingleton::Instance().LogError("ScriptEngine::LoadCoreCLR -> Failed to load CoreCLR APIs");
+        Logger::LogError<ScriptEngine>("Failed to load CoreCLR APIs");
 
         return false;
     }
@@ -257,7 +257,7 @@ bool ScriptEngine::LoadCoreCLR(const std::string& coreClrPath)
 
 bool ScriptEngine::InitCoreCLR()
 {
-    LoggerSingleton::Instance().LogTrace("ScriptEngine::InitCoreCLR -> Start");
+    Logger::LogTrace<ScriptEngine>("Start");
 
     std::string executablePath = GetExecutablePath(true);
     std::string dreamEnginePath = executablePath + "\\" + "DreamEngine.dll";
@@ -304,12 +304,12 @@ bool ScriptEngine::InitCoreCLR()
 
     if (initStatus != 0)
     {
-        LoggerSingleton::Instance().LogError("ScriptEngine::Initialize -> Failed to initialize CoreCLR. " + std::to_string(initStatus));
+        Logger::LogError<ScriptEngine>("Failed to initialize CoreCLR. " + std::to_string(initStatus));
 
         return false;
     }
 
-    LoggerSingleton::Instance().LogInfo("CoreCLR initialized successfully!");
+    Logger::LogInfo<ScriptEngine>("CoreCLR initialized successfully!");
 }
 
 std::string ScriptEngine::NormalizePath(const std::string& path)
@@ -325,7 +325,7 @@ std::string ScriptEngine::NormalizePath(const std::string& path)
 
 bool ScriptEngine::CreateCoreCLRDelegates()
 {
-    LoggerSingleton::Instance().LogTrace("ScriptEngine::CreateCoreCLRDelegates -> Start");
+    Logger::LogTrace<ScriptEngine>("Start");
     
     const int getScriptInfoStatus = m_spCoreClrCreateDelegate(
         m_spHostHandle,                     // CoreCLR host handle
@@ -338,7 +338,7 @@ bool ScriptEngine::CreateCoreCLRDelegates()
 
     if (getScriptInfoStatus != 0)
     {
-        LoggerSingleton::Instance().LogError("ScriptEngine::CreateCoreCLRDelegates -> Failed to bind GetScriptInfo delegate.");
+        Logger::LogError<ScriptEngine>("Failed to bind GetScriptInfo delegate.");
     }
 
     const int updateGameStatus = m_spCoreClrCreateDelegate(
@@ -352,7 +352,7 @@ bool ScriptEngine::CreateCoreCLRDelegates()
 
     if (updateGameStatus != 0)
     {
-        LoggerSingleton::Instance().LogError("ScriptEngine::CreateCoreCLRDelegates -> Failed to bind UpdateGame delegate.");
+        Logger::LogError<ScriptEngine>("Failed to bind UpdateGame delegate.");
     }
 
     const int assemblyInitStatus = m_spCoreClrCreateDelegate(
@@ -366,7 +366,7 @@ bool ScriptEngine::CreateCoreCLRDelegates()
     
 	if (assemblyInitStatus != 0)
 	{
-        LoggerSingleton::Instance().LogError("Failed to bind AssemblyInitialize delegate. ");
+        Logger::LogError<ScriptEngine>("Failed to bind AssemblyInitialize delegate. ");
 	}
 
 	const int assemblyUnloadStatus = m_spCoreClrCreateDelegate(
@@ -380,7 +380,7 @@ bool ScriptEngine::CreateCoreCLRDelegates()
     
 	if (assemblyUnloadStatus != 0)
 	{
-        LoggerSingleton::Instance().LogError("Failed to bind AssembliesUnload delegate. ");
+        Logger::LogError<ScriptEngine>("Failed to bind AssembliesUnload delegate. ");
 	}
 
     const int releaseScriptInfoStatus = m_spCoreClrCreateDelegate(
@@ -394,7 +394,7 @@ bool ScriptEngine::CreateCoreCLRDelegates()
 
 	if (releaseScriptInfoStatus != 0)
 	{
-        LoggerSingleton::Instance().LogError("Failed to bind ReleaseScriptInfos delegate.");
+        Logger::LogError<ScriptEngine>("Failed to bind ReleaseScriptInfos delegate.");
 		return false;
 	}
 
@@ -408,7 +408,7 @@ bool ScriptEngine::CreateCoreCLRDelegates()
 
     if (processEventStatus != 0)
     {
-        LoggerSingleton::Instance().LogError("Failed to bind ProcessEvent delegate.");
+        Logger::LogError<ScriptEngine>("Failed to bind ProcessEvent delegate.");
         return false;
     }
 
@@ -422,7 +422,7 @@ bool ScriptEngine::CreateCoreCLRDelegates()
 
     if (processCollisionEventStatus != 0)
     {
-        LoggerSingleton::Instance().LogError("Failed to bind ProcessCollisionEvent delegate.");
+        Logger::LogError<ScriptEngine>("Failed to bind ProcessCollisionEvent delegate.");
         return false;
     }
 

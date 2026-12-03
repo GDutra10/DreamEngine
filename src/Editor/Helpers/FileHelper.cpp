@@ -8,7 +8,7 @@
 #include <string>
 #include <algorithm>
 #include "../Models/ProjectConfiguration.h"
-#include "../../Core/Loggers/LoggerSingleton.h"
+#include "../../Core/Loggers/Logger.h"
 
 using namespace DreamEngine::Core::Loggers;
 using namespace DreamEngine::Editor::Models;
@@ -92,14 +92,14 @@ Result FileHelper::CreateFile(const std::string& filePath, const std::string& fi
     // validations
     if (filename.empty())
     {
-        LoggerSingleton::Instance().LogWarning("Filename is empty");
+        Logger::LogWarning<FileHelper>("Filename is empty");
         return {"File name is empty", false};
     }
 
     if (exists(pathAndFileName))
     {
         std::string validation = "File already exists in this directory";
-        LoggerSingleton::Instance().LogWarning(validation);
+        Logger::LogWarning<FileHelper>(validation);
         return {validation, false};
     }
 
@@ -111,11 +111,11 @@ Result FileHelper::CreateFile(const std::string& filePath, const std::string& fi
         file << content;
         file.close();
 
-        LoggerSingleton::Instance().LogTrace("FileHelper::CreateFile -> File '" + pathAndFileName + "' saved");
+        Logger::LogTrace<FileHelper>("File '" + pathAndFileName + "' saved");
     }
     else
     {
-        LoggerSingleton::Instance().LogError("Failed to open the file");
+        Logger::LogError<FileHelper>("Failed to open the file");
         result.errorMessage = "Failed to open the file";
         result.isOk = false;
     }

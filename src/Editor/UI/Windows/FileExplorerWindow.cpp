@@ -2,7 +2,7 @@
 
 #include "EngineDefine.h"
 #include "../../EditorDefine.h"
-#include "../../Core/Loggers/LoggerSingleton.h"
+#include "../../Core/Loggers/Logger.h"
 #include "../../Helpers/FileHelper.h"
 #include "../../Helpers/TextureHelper.h"
 #include "../../Serializers/ModelSerializer.h"
@@ -67,7 +67,7 @@ void FileExplorerWindow::DrawContent()
             if (m_sRightClickFile.extension() == EDITOR_DEFAULT_MATERIAL_FILE_EXTENSION)
                 m_resourceController.DeleteMaterialFile(m_sRightClickFile.string());
             else
-                LoggerSingleton::Instance().LogWarning("FileExplorerWindow::DrawContent -> File type not supported");
+                Logger::LogWarning<FileExplorerWindow>("File type not supported");
 
             
             m_sRightClickFile.clear();
@@ -79,7 +79,7 @@ void FileExplorerWindow::DrawContent()
         {
             if (ImGui::MenuItem("Add in Current Scene"))
             {
-                LoggerSingleton::Instance().LogTrace("FileExplorerWindow::DrawContent -> Add in Current Scene: " + m_sRightClickFile.string());
+                Logger::LogTrace<FileExplorerWindow>("Add in Current Scene: " + m_sRightClickFile.string());
 
                 std::ifstream stream(m_sRightClickFile);
                 Model& model = ModelSerializer::Deserialize(stream);

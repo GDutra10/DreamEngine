@@ -4,7 +4,7 @@
 #include "RenderViewProvider.h"
 #include "ECS/Components/MaterialComponent.h"
 #include "ECS/Components/MeshComponent.h"
-#include "Loggers/LoggerSingleton.h"
+#include "Loggers/Logger.h"
 #include "UI/UiManager.h"
 
 using namespace DreamEngine::Core::Render;

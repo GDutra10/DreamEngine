@@ -4,7 +4,7 @@
 
 #include "Vec3Serializer.h"
 #include "../../Core/Resources/ResourceManager.h"
-#include "../../Core/Loggers/LoggerSingleton.h"
+#include "../../Core/Loggers/Logger.h"
 
 using namespace DreamEngine::Core::Serializers;
 using namespace DreamEngine::Core::Loggers;
@@ -28,7 +28,7 @@ Material* MaterialSerializer::Deserialize(std::ifstream& stream)
 {
     if (!stream.is_open())
     {
-        LoggerSingleton::Instance().LogError("MaterialSerializer::Deserialize -> Could not open file");
+        Logger::LogError<MaterialSerializer>("Could not open file");
 
         return nullptr;
     }

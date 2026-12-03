@@ -4,7 +4,7 @@
 #include "../OpenGL/OpenGLMesh.h"
 #include "../Helpers/RenderTypeHelper.h"
 #include "../../Application.h"
-#include "../../Loggers/LoggerSingleton.h"
+#include "../../Loggers/Logger.h"
 #include "../../Resources/ResourceManager.h"
 #include "../../EngineDefine.h"
 #include "Math/Math.h"
@@ -45,7 +45,7 @@ Mesh* MeshFactory::CreateMesh(const Shape shape, PrimitiveTopology topology)
             break;
         //TODO: other shapes
         default:
-            Loggers::LoggerSingleton::Instance().LogError("Shape not found!");
+            Loggers::Logger::LogError<Mesh>("Shape not found!");
     }
 
     return mesh;
@@ -63,7 +63,7 @@ Mesh* MeshFactory::GetMesh()
             break;
         case vulkan:
         default:
-            Loggers::LoggerSingleton::Instance().LogError(
+            Loggers::Logger::LogError<Mesh>(
                 "Mesh for render type '" + RenderTypeHelper::ToString(renderType) + "' not found!");
     }
 

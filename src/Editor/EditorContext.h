@@ -6,7 +6,7 @@
 #include "../Core/GameSystem/Scene.h"
 #include "../Core/Render/FrameBuffer.h"
 #include "../Core/GameSystem//Definitions/SceneDefinition.h"
-#include "Loggers/EditorLogger.h"
+#include "Loggers/EditorLogSink.h"
 #include "Models/EditorConfiguration.h"
 #include "Models/ProjectConfiguration.h"
 
@@ -34,7 +34,7 @@ class EditorContext final
     [[nodiscard]] Entity* GetSelectedEntity() const;
     [[nodiscard]] Scene* GetEditorScene() const;
     [[nodiscard]] bool IsViewSceneData() const;
-    [[nodiscard]] EditorLogger* GetEditorLogger() const;
+    [[nodiscard]] EditorLogSink* GetEditorLogger() const;
     [[nodiscard]] RenderView* GetSceneRenderView() const;
     [[nodiscard]] RenderView* GetGameRenderView() const;
     void SetSceneData(SceneDefinition sceneData) { m_sceneData = std::make_unique<SceneDefinition>(std::move(sceneData)); }
@@ -61,7 +61,7 @@ class EditorContext final
 
     // pointers
     std::unique_ptr<SceneDefinition> m_sceneData = nullptr;
-    EditorLogger* m_editorLogger = nullptr;
+    EditorLogSink* m_editorLogSink = nullptr;
     EntityManager* m_pEntityManager = nullptr;
     Entity* m_pSelectedEntity = nullptr;
     Scene* m_pEditorScene = nullptr;

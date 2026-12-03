@@ -97,13 +97,13 @@ add_library (Core SHARED
 	"Inputs/ButtonState.h"
 	"Inputs/MouseButton.h"
 
-	"Loggers/ConsoleLogger.h" 
-	"Loggers/ConsoleLogger.cpp"
+	"Loggers/ConsoleLogSink.h" 
+	"Loggers/ConsoleLogSink.cpp"
 	"Loggers/Log.h" 
 	"Loggers/LogLevel.h" 
-	"Loggers/Logger.h" 
-	"Loggers/LoggerSingleton.h"
-	"Loggers/LoggerSingleton.cpp"
+	"Loggers/LogSink.h" 
+	"Loggers/Logger.h"
+	"Loggers/Logger.cpp"
 	"Loggers/LoggerExternal.h"
 	"Loggers/LoggerExternal.cpp"
 

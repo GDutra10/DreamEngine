@@ -1,6 +1,6 @@
 #include "LoggerWindow.h"
 #include "../../Vendors/imgui/imgui.h"
-#include "../../Loggers/EditorLogger.h"
+#include "../../Loggers/EditorLogSink.h"
 #include "../Views/LogView.h"    
 
 using namespace DreamEngine::Core::Loggers;
@@ -12,8 +12,8 @@ LoggerWindow::LoggerWindow(const std::string& title, EditorContext& editorContex
 
 void LoggerWindow::DrawContent()
 {
-    EditorLogger* editorLogger = m_editorContext.GetEditorLogger();
-    vector<Log>& logsFromEditorLogger = editorLogger->GetLogs();
+    EditorLogSink* editorLogSink = m_editorContext.GetEditorLogger();
+    vector<Log>& logsFromEditorLogger = editorLogSink->GetLogs();
     bool mustScrollDown = false;
     const bool hasDifferentSize = m_logs.size() != logsFromEditorLogger.size();
     const bool hasDifferentDateTime = !hasDifferentSize
@@ -25,7 +25,7 @@ void LoggerWindow::DrawContent()
     {
         mustScrollDown = true;
         m_mustApplyFilter = true;
-        m_logs = editorLogger->GetLogs();
+        m_logs = editorLogSink->GetLogs();
     }
 
     ImGui::SameLine();
@@ -67,7 +67,7 @@ void LoggerWindow::DrawContent()
 
     ImGui::SameLine();
     if (ImGui::Button("    Clear    "))
-        editorLogger->Clear();
+        editorLogSink->Clear();
 
     ApplyFilter();
 

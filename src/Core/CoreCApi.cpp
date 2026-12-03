@@ -2,7 +2,7 @@
 
 #include "Application.h"
 #include "ECS/Components/UiComponent.h"
-#include "Loggers/LoggerSingleton.h"
+#include "Loggers/Logger.h"
 #include "Scripting/ScriptEventHandler.h"
 #include "UI/UiManager.h"
 #include "Audio/AudioHandle.h"
@@ -19,27 +19,27 @@ using namespace DreamEngine::Core::Systems;
 
 void CORE_CALL Core_LogTrace(const char* msg) noexcept
 {
-    LoggerSingleton::Instance().LogTrace(msg);
+    Logger::LogTrace<CoreCApi>(msg);
 }
 
 void CORE_CALL Core_LogDebug(const char* msg) noexcept
 {
-    LoggerSingleton::Instance().LogDebug(msg);
+    Logger::LogDebug<CoreCApi>(msg);
 }
 
 void CORE_CALL Core_LogInfo(const char* msg) noexcept
 {
-    LoggerSingleton::Instance().LogInfo(msg);
+    Logger::LogInfo<CoreCApi>(msg);
 }
 
 void CORE_CALL Core_LogWarning(const char* msg) noexcept
 {
-    LoggerSingleton::Instance().LogWarning(msg);
+    Logger::LogWarning<CoreCApi>(msg);
 }
 
 void CORE_CALL Core_LogError(const char* msg) noexcept
 {
-    LoggerSingleton::Instance().LogError(msg);
+    Logger::LogError<CoreCApi>(msg);
 }
 
 // ui manager
@@ -139,7 +139,7 @@ bool CORE_CALL Core_SceneManagerDestroyEntity(uint32_t entityId) noexcept
 
     if (entity == nullptr)
     {
-        LoggerSingleton::Instance().LogWarning("Core_SceneManagerDestroyEntity -> Entity '" + std::to_string(entityId) + "' not found!");
+        Logger::LogWarning<CoreCApi>("Entity '" + std::to_string(entityId) + "' not found!");
         
         return false;
     }

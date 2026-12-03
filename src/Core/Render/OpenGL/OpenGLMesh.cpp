@@ -1,6 +1,6 @@
 #include "OpenGLMesh.h"
 
-#include "../../Loggers/LoggerSingleton.h"
+#include "../../Loggers/Logger.h"
 #include "glad/glad.h"
 
 using namespace DreamEngine::Core::Render;
@@ -80,7 +80,7 @@ void OpenGLMesh::Draw(Shader& shader)
                 name = "texture_height";
                 break;
             default:
-                Loggers::LoggerSingleton::Instance().LogWarning("Texture type not recognized!");
+                Loggers::Logger::LogWarning<OpenGLMesh>("Texture type not recognized!");
                 break;
         }
 

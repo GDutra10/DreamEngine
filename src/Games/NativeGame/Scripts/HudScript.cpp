@@ -1,7 +1,7 @@
 #include "HudScript.h"
 
 #include "Inputs/Input.h"
-#include "Loggers/LoggerSingleton.h"
+#include "Loggers/Logger.h"
 #include "UI/UiManager.h"
 
 using namespace DreamEngine::Core::Inputs;
@@ -15,7 +15,7 @@ void HudScript::Start()
     UiManager::Set(m_pUiComponent->instance, "name", m_name);
 
     UiManager::BindOnClickCallback(m_pUiComponent->instance, "btnReset", [this](){
-        DreamEngine::Core::Loggers::LoggerSingleton::Instance().LogInfo("Reset button clicked");
+        DreamEngine::Core::Loggers::Logger::LogInfo<HudScript>("Reset button clicked");
         
         this->m_health = 0;
         this->m_ammo = 0;

@@ -9,9 +9,13 @@ namespace DreamEngine::Core::Loggers
 {
 struct CORE_API Log
 {
+    int line;
+    int column;
+    LogLevel logLevel;
     std::chrono::time_point<std::chrono::system_clock> dateTime;
     std::string message;
-    LogLevel logLevel;
+    std::string className;
+    std::string methodName;
 };
-}  // namespace DreamEngine::Core::Math
+}  // namespace DreamEngine::Core::Loggers
 #endif

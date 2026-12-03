@@ -6,7 +6,7 @@
 
 #include "../../EditorDefine.h"
 #include "../../Helpers/FileHelper.h"
-#include "../../Core/Loggers/LoggerSingleton.h"
+#include "../../Core/Loggers/Logger.h"
 
 using namespace DreamEngine::Core::Loggers;
 using namespace DreamEngine::Editor::UI::Windows;
@@ -49,7 +49,7 @@ void TextEditorWindow::DrawContent()
 
     if (this->IsFocused() && Input::IsKeyDown(Key::LEFT_CONTROL) && Input::IsKeyDown(Key::S) && !m_savedFile)
     {
-        LoggerSingleton::Instance().LogDebug("Save File");
+        Logger::LogDebug<TextEditorWindow>("Save File");
 
         std::ofstream file(m_filePath);
         

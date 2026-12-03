@@ -4,6 +4,8 @@
 #include "CoreExport.h"
 #include <string>
 
+class CoreAPI final {};
+
 extern "C" CORE_API void coreLogTrace(const std::string& message);
 
 extern "C" CORE_API void coreLogDebug(const std::string& message);

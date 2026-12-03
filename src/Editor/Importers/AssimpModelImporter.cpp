@@ -10,7 +10,7 @@
 
 #include "Application.h"
 #include "../Vendors/stb_image.h"
-#include "Loggers/LoggerSingleton.h"
+#include "Loggers/Logger.h"
 #include "Render/OpenGL/OpenGLMesh.h"
 #include "TextureImporter.h"
 
@@ -34,7 +34,7 @@ Model& AssimpModelImporter::Import(std::string const& path, bool gamma)
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)  // if is Not Zero
     {
         std::string error = importer.GetErrorString();
-        LoggerSingleton::Instance().LogError("AssimpModelImporter::Import -> Assimp error: " + error);
+        Logger::LogError<AssimpModelImporter>("Assimp error: " + error);
 
         return m_model;
     }
@@ -180,7 +180,7 @@ std::vector<Texture*> AssimpModelImporter::LoadMaterialTextures(aiMaterial* mat,
             m_texturePaths.emplace_back(path);
         }
         else
-            LoggerSingleton::Instance().LogWarning("AssimpModelImporter::LoadMaterialTextures -> Failed to load texture from path: " + m_path +
+            Logger::LogWarning<AssimpModelImporter>("Failed to load texture from path: " + m_path +
                                                  ".\r\nstbi failure reason: " + stbi_failure_reason());    
     }
 

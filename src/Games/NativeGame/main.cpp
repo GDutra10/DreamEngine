@@ -1,8 +1,8 @@
 #include <iostream>
 #include <GameSystem/Game.h>
 #include <Application.h>
-#include <Loggers/LoggerSingleton.h>
-#include <Loggers/ConsoleLogger.h>
+#include <Loggers/Logger.h>
+#include <Loggers/ConsoleLogSink.h>
 
 #include "FirstScene.h"
 
@@ -19,7 +19,7 @@ using namespace DreamEngine::Core::Loggers;
 int main()
 {
 #ifdef _DEBUG
-    LoggerSingleton::Instance().Attach(new ConsoleLogger());
+    Logger::Attach(new ConsoleLogSink());
 #endif
 
     std::map<std::string, Scene*> scenes;

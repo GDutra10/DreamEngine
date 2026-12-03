@@ -5,6 +5,10 @@
 
 #include <stdint.h>
 
+class CoreCApi final
+{
+};
+
 typedef struct CoreAudioPlayOptions
 {
     float volume;

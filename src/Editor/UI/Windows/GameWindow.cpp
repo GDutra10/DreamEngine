@@ -1,7 +1,7 @@
 #include "GameWindow.h"
 
 #include "../../Vendors/imgui/imgui.h"
-#include "Loggers/LoggerSingleton.h"
+#include "Loggers/Logger.h"
 
 using namespace DreamEngine::Editor::UI::Windows;
 

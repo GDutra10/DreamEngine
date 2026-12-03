@@ -5,7 +5,7 @@
 #include "DotNetCliController.h"
 #include "../EditorDefine.h"
 #include "../../Core/Application.h"
-#include "../../Core/Loggers/LoggerSingleton.h"
+#include "../../Core/Loggers/Logger.h"
 #include "../../Core/ECS/Components/ScriptComponent.h"
 
 using namespace DreamEngine::Core;
@@ -19,7 +19,7 @@ DreamEngine::Editor::Controllers::ScriptController::ScriptController(EditorConte
 
 void ScriptController::ReloadScripts()
 {
-    LoggerSingleton::Instance().LogTrace("ScriptController::ReloadScripts -> Start");
+    Logger::LogTrace<ScriptController>("Start");
 
     if (!BuildSolution())
         return;
@@ -33,24 +33,24 @@ void ScriptController::ReloadScripts()
     std::vector<ScriptInfo> scriptInfo = scriptEngine->GetClassInfoList();
     m_resourceController.AddScripts(scriptInfo);
 
-    LoggerSingleton::Instance().LogTrace("ScriptController::ReloadScripts -> Finish");
+    Logger::LogTrace<ScriptController>("Finish");
 }
 
 bool ScriptController::BuildSolution()
 {
-    LoggerSingleton::Instance().LogTrace("ScriptController::BuildSolution -> Start");
+    Logger::LogTrace<ScriptController>("Start");
 
     const auto& projectConfig = m_editorContext.GetProjectConfiguration();
     const int result = DotNetCliController::Build(projectConfig.csProjectPath, projectConfig.csSolution);
 
     if (result == EDITOR_DOTNET_CLI_COMMAND_RESULT_SUCCESS)
     {
-        LoggerSingleton::Instance().LogInfo("Build succeeded!");
+        Logger::LogInfo<ScriptController>("Build succeeded!");
 
         return true;
     }
     
-    LoggerSingleton::Instance().LogError("Build failed with error code: " + std::to_string(result));
+    Logger::LogError<ScriptController>("Build failed with error code: " + std::to_string(result));
 
     return false;
 }

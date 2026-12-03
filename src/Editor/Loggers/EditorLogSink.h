@@ -7,12 +7,12 @@ namespace DreamEngine::Editor::Loggers
 {
 using namespace DreamEngine::Core::Loggers;
 
-class EditorLogger final : public Logger
+class EditorLogSink final : public LogSink
 {
    public:
-    EditorLogger();
+    EditorLogSink();
 
-    void Process(const Log log) override;
+    void Process(const Log& log) override;
 
     void Clear();
 

@@ -1,7 +1,7 @@
 #include "SceneWindow.h"
 
 #include "../../Core/Application.h"
-#include "../../Core/Loggers/LoggerSingleton.h"
+#include "../../Core/Loggers/Logger.h"
 #include "../../Core/Math/Math.h"
 
 #include "../../Vendors/imgui/imgui.h"

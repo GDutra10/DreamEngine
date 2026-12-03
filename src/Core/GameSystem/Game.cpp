@@ -1,6 +1,6 @@
 #include "Game.h"
 
-#include "../Loggers/LoggerSingleton.h"
+#include "../Loggers/Logger.h"
 #include "../Systems/AudioSystem.h"
 #include "../Audio/Backends/MiniaudioBackend.h"
 
@@ -37,7 +37,7 @@ bool Game::ChangeActiveScene(const std::string& sceneName)
         return true;
     }
     
-    LoggerSingleton::Instance().LogWarning("Scene '" + sceneName + "'not found");
+    Logger::LogWarning<Game>("Scene '" + sceneName + "' not found");
     
     return false;
 }

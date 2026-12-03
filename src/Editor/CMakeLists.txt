@@ -44,8 +44,8 @@ add_executable(Editor
     Importers/TextureImporter.h
     Importers/TextureImporter.cpp
 
-    Loggers/EditorLogger.h
-    Loggers/EditorLogger.cpp
+    Loggers/EditorLogSink.h
+    Loggers/EditorLogSink.cpp
 
     Models/EditorConfiguration.h
     Models/EditorConfiguration.cpp

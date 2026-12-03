@@ -5,7 +5,7 @@
 #include <ranges>
 
 #include "../../Core/Application.h"
-#include "../../Core/Loggers/LoggerSingleton.h"
+#include "../../Core/Loggers/Logger.h"
 #include "../../Core/Serializers/SceneDefinitionSerializer.h"
 #include "../../Core/GameSystem/Definitions/SceneDefinition.h"
 #include "../../Core/Systems/AudioSystem.h"
@@ -40,7 +40,7 @@ bool SceneController::ShouldLoadSceneData(path& path)
 
 void SceneController::LoadSceneData(path& path, bool isByChangeScene)
 {
-    LoggerSingleton::Instance().LogTrace("SceneController::LoadSceneData -> Start");
+    Logger::LogTrace<SceneController>("Start");
 
     std::ifstream file(path.string());
 
@@ -53,18 +53,18 @@ void SceneController::LoadSceneData(path& path, bool isByChangeScene)
     m_editorContext.SetSceneData(std::move(sceneDifinition));
 
     LoadScene();
-    LoggerSingleton::Instance().LogTrace("SceneController::LoadSceneData -> Finish");
+    Logger::LogTrace<SceneController>("Finish");
 }
 
 bool SceneController::SaveSceneData()
 {
-    LoggerSingleton::Instance().LogTrace("SceneController::SaveSceneData -> Start");
+    Logger::LogTrace<SceneController>("Start");
 
     SceneDefinition* sceneDefinition = m_editorContext.GetSceneData();
 
     if (sceneDefinition == nullptr)
     {
-        LoggerSingleton::Instance().LogWarning("There is no scene opened!");
+        Logger::LogWarning<SceneController>("There is no scene opened!");
         return false;
     }
 
@@ -208,11 +208,11 @@ bool SceneController::SaveSceneData()
         file << Serializers::SceneDefinitionSerializer::Serialize(*sceneDefinition).dump(4);
         file.close();
 
-        LoggerSingleton::Instance().LogInfo("Scene '" + sceneDefinition->path.string() + "' saved successfully");
+        Logger::LogInfo<SceneController>("Scene '" + sceneDefinition->path.string() + "' saved successfully");
     }
     else
     {
-        LoggerSingleton::Instance().LogError("Failed to open the scene file");
+        Logger::LogError<SceneController>("Failed to open the scene file");
         return false;
     }
 
@@ -221,7 +221,7 @@ bool SceneController::SaveSceneData()
 
 void SceneController::Play()
 {
-    LoggerSingleton::Instance().LogTrace("SceneController::Play -> Start");
+    Logger::LogTrace<SceneController>("Start");
 
     if (SaveSceneData())
         m_editorContext.GetEditorScene()->SetMustRunScriptComponents(true);
@@ -229,7 +229,7 @@ void SceneController::Play()
 
 void SceneController::Stop()
 {
-    LoggerSingleton::Instance().LogTrace("SceneController::Stop -> Start");
+    Logger::LogTrace<SceneController>("Start");
 
     AudioSystem::Instance().StopAll();
     m_editorContext.GetEditorScene()->SetMustRunScriptComponents(false);
@@ -245,14 +245,14 @@ void SceneController::Stop()
 
 void SceneController::LoadScene()
 {
-    LoggerSingleton::Instance().LogTrace("SceneController::LoadScene -> Start");
+    Logger::LogTrace<SceneController>("Start");
 
     Scene* scene = Application::Instance().GetGame()->GetActiveScene();
     SceneDefinition* sceneDefinition = m_editorContext.GetSceneData();
 
     if (scene == nullptr)
     {
-        LoggerSingleton::Instance().LogWarning("There is no SceneData loaded!");
+        Logger::LogWarning<SceneController>("There is no SceneData loaded!");
         return;
     }
 
@@ -305,7 +305,7 @@ void SceneController::LoadScene()
     if (mainCameraEntity != nullptr)
         scene->SetMainCameraEntity(mainCameraEntity);
 
-    LoggerSingleton::Instance().LogTrace("SceneController::LoadScene -> Finish");
+    Logger::LogTrace<SceneController>("Finish");
 }
 
 vector<Entity*> SceneController::CreateEntities()

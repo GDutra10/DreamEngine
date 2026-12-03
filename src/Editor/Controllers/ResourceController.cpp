@@ -7,7 +7,7 @@
 #include "Application.h"
 #include "../../Core/EngineDefine.h"
 #include "../../Core/ECS/Components/ChildrenComponent.h"
-#include "../../Core/Loggers/LoggerSingleton.h"
+#include "../../Core/Loggers/Logger.h"
 #include "../../Core/Resources/ResourceManager.h"
 #include "../../Core/Serializers/AudioClipSerializer.h"
 #include "../../Core/Serializers/MaterialSerializer.h"
@@ -43,7 +43,7 @@ ResourceController::ResourceController(EditorContext& editorContext)
 
 Result ResourceController::CreateMaterialFile(const std::string& filename)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::CreateMaterialFile -> Start");
+    Logger::LogTrace<ResourceController>("Start");
 
     Material* newMaterial = nullptr;
     Result result = { "", true };
@@ -52,14 +52,14 @@ Result ResourceController::CreateMaterialFile(const std::string& filename)
     // validations
     if (filename.empty())
     {
-        LoggerSingleton::Instance().LogWarning("ResourceController::CreateMaterialFile -> Filename is empty");
+        Logger::LogWarning<ResourceController>("Filename is empty");
         return {"File name is empty", false};
     }
 
     if (exists(pathAndFileName))
     {
         std::string validation = "File already exists in this directory";
-        LoggerSingleton::Instance().LogWarning(validation);
+        Logger::LogWarning<ResourceController>(validation);
         return {validation, false};
     }
 
@@ -74,7 +74,7 @@ Result ResourceController::CreateMaterialFile(const std::string& filename)
             return result;
 
         // Create File
-        LoggerSingleton::Instance().LogTrace("ResourceController::CreateMaterialFile -> Creating and saving the file");
+        Logger::LogTrace<ResourceController>("Creating and saving the file");
         std::ofstream file(pathAndFileName);
 
         if (!result.isOk)
@@ -85,24 +85,24 @@ Result ResourceController::CreateMaterialFile(const std::string& filename)
             file << MaterialSerializer::Serialize(*newMaterial);
             file.close();
 
-            LoggerSingleton::Instance().LogTrace("ResourceController::CreateMaterialFile -> Material '" + newMaterial->name + "' saved");
+            Logger::LogTrace<ResourceController>("Material '" + newMaterial->name + "' saved");
         }
         else
         {
-            LoggerSingleton::Instance().LogError("Failed to open the file");
+            Logger::LogError<ResourceController>("Failed to open the file");
             result.errorMessage = "Failed to open the file";
             result.isOk = false;
         }
     }
     catch (const std::exception& e)
     {
-        LoggerSingleton::Instance().LogError(e.what());
+        Logger::LogError<ResourceController>(e.what());
         result.errorMessage = "An error occured! Please check the Output Window to see the error";
         result.isOk = false;
     }
 
     if (result.isOk)
-        LoggerSingleton::Instance().LogInfo("Material '" + filename + "' created successfully");
+        Logger::LogInfo<ResourceController>("Material '" + filename + "' created successfully");
     else
         DeleteMaterialFromResourceManager(newMaterial);
 
@@ -118,7 +118,7 @@ Result ResourceController::CreateTextureFile(const std::string& filename)
 
 Result ResourceController::CreateMeshFileFromModelFile(const std::string& filename)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::CreateMeshFileFromModelFile -> Start");
+    Logger::LogTrace<ResourceController>("Start");
 
     Result result = {"", true};
     Model& model = m_modelImporter->Import(filename);
@@ -139,7 +139,7 @@ Result ResourceController::CreateMeshFileFromModelFile(const std::string& filena
 
     try
     {
-        LoggerSingleton::Instance().LogTrace("ResourceController::CreateMeshFileFromModelFile -> Creating and saving the file");
+        Logger::LogTrace<ResourceController>("Creating and saving the file");
         std::ofstream file(pathAndFileName);
 
         if (!result.isOk)
@@ -150,24 +150,24 @@ Result ResourceController::CreateMeshFileFromModelFile(const std::string& filena
             file << ModelSerializer::Serialize(model);
             file.close();
 
-            LoggerSingleton::Instance().LogTrace("ResourceController::CreateMeshFileFromModelFile -> Model saved");
+            Logger::LogTrace<ResourceController>("Model saved");
         }
         else
         {
-            LoggerSingleton::Instance().LogError("Failed to open the file");
+            Logger::LogError<ResourceController>("Failed to open the file");
             result.errorMessage = "Failed to open the file";
             result.isOk = false;
         }
     }
     catch (const std::exception& e)
     {
-        LoggerSingleton::Instance().LogError(e.what());
+        Logger::LogError<ResourceController>(e.what());
         result.errorMessage = "An error occured! Please check the Output Window to see the error";
         result.isOk = false;
     }
 
     if (result.isOk)
-        LoggerSingleton::Instance().LogInfo("Model imported successfully!");
+        Logger::LogInfo<ResourceController>("Model imported successfully!");
     else
     {
         // TODO: delete all meshes and textures
@@ -179,28 +179,28 @@ Result ResourceController::CreateMeshFileFromModelFile(const std::string& filena
 
 Result ResourceController::CreateSceneFile(const std::string& filename)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::CreateSceneFile -> Start");
+    Logger::LogTrace<ResourceController>("Start");
     Result result = {"", true};
     string pathAndFileName = m_editorContext.GetSelectedPath().string() + "\\" + filename + EDITOR_DEFAULT_SCENE_FILE_EXTENSION;
 
     // validations
     if (filename.empty())
     {
-        LoggerSingleton::Instance().LogWarning("ResourceController::CreateSceneFile -> Filename is empty");
+        Logger::LogWarning<ResourceController>("Filename is empty");
         return {"File name is empty", false};
     }
 
     if (exists(pathAndFileName))
     {
         std::string validation = "File already exists in this directory";
-        LoggerSingleton::Instance().LogWarning(validation);
+        Logger::LogWarning<ResourceController>(validation);
         return {validation, false};
     }
 
     try
     {
         // Create File
-        LoggerSingleton::Instance().LogTrace("ResourceController::CreateSceneFile -> Creating and saving the file");
+        Logger::LogTrace<ResourceController>("Creating and saving the file");
         std::ofstream file(pathAndFileName);
 
         if (file.is_open())
@@ -216,18 +216,18 @@ Result ResourceController::CreateSceneFile(const std::string& filename)
             file << SceneDefinitionSerializer::Serialize(sceneDefinition).dump(4);
             file.close();
 
-            LoggerSingleton::Instance().LogTrace("ResourceController::CreateSceneFile -> Scene '" + filename + "' saved");
+            Logger::LogTrace<ResourceController>("Scene '" + filename + "' saved");
         }
         else
         {
-            LoggerSingleton::Instance().LogError("Failed to open the file");
+            Logger::LogError<ResourceController>("Failed to open the file");
             result.errorMessage = "Failed to create the file";
             result.isOk = false;
         }
     }
     catch (const std::exception& e)
     {
-        LoggerSingleton::Instance().LogError(e.what());
+        Logger::LogError<ResourceController>(e.what());
         result.errorMessage = "An error occured! Please check the Output Window to see the error";
         result.isOk = false;
     }
@@ -237,7 +237,7 @@ Result ResourceController::CreateSceneFile(const std::string& filename)
 
 Result DreamEngine::Editor::Controllers::ResourceController::CreateUIFile(const std::string& filename)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::CreateUIFile -> Start");
+    Logger::LogTrace<ResourceController>("Start");
 
     Result result = {"", true};
     string pathAndFileName = m_editorContext.GetSelectedPath().string() + "\\" + filename + EDITOR_DEFAULT_UI_FILE_EXTENSION;
@@ -245,21 +245,21 @@ Result DreamEngine::Editor::Controllers::ResourceController::CreateUIFile(const 
     // validations
     if (filename.empty())
     {
-        LoggerSingleton::Instance().LogWarning("ResourceController::CreateUIFile -> Filename is empty");
+        Logger::LogWarning<ResourceController>("Filename is empty");
         return {"File name is empty", false};
     }
 
     if (exists(pathAndFileName))
     {
         std::string validation = "File already exists in this directory";
-        LoggerSingleton::Instance().LogWarning(validation);
+        Logger::LogWarning<ResourceController>(validation);
         return {validation, false};
     }
 
     try
     {
         // Create File
-        LoggerSingleton::Instance().LogTrace("ResourceController::CreateUIFile -> Creating and saving the file");
+        Logger::LogTrace<ResourceController>("Creating and saving the file");
         std::ofstream file(pathAndFileName);
 
         if (file.is_open())
@@ -291,18 +291,18 @@ Result DreamEngine::Editor::Controllers::ResourceController::CreateUIFile(const 
 
             ResourceManager::Instance().AddUiContent(hudUiContent);
 
-            LoggerSingleton::Instance().LogTrace("ResourceController::CreateUIFile -> UI '" + filename + "' saved");
+            Logger::LogTrace<ResourceController>("UI '" + filename + "' saved");
         }
         else
         {
-            LoggerSingleton::Instance().LogError("Failed to open the file");
+            Logger::LogError<ResourceController>("Failed to open the file");
             result.errorMessage = "Failed to create the file";
             result.isOk = false;
         }
     }
     catch (const std::exception& e)
     {
-        LoggerSingleton::Instance().LogError(e.what());
+        Logger::LogError<ResourceController>(e.what());
         result.errorMessage = "An error occured! Please check the Output Window to see the error";
         result.isOk = false;
     }
@@ -312,7 +312,7 @@ Result DreamEngine::Editor::Controllers::ResourceController::CreateUIFile(const 
 
 Result ResourceController::CreateAudioClipFromAudioFile(const std::string& filename)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::CreateAudioClipFromAudioFile -> Start");
+    Logger::LogTrace<ResourceController>("Start");
 
     path path(filename);
 
@@ -344,11 +344,11 @@ Result ResourceController::CreateAudioClipFromAudioFile(const std::string& filen
 
 void ResourceController::SaveMaterialFile(const Material* material, const std::string& pathAndFilename)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::SaveMaterialFile -> Start");
+    Logger::LogTrace<ResourceController>("Start");
 
     if (material == nullptr)
     {
-        LoggerSingleton::Instance().LogError("ResourceController::SaveMaterialFile -> Material is null");
+        Logger::LogError<ResourceController>("Material is null");
         return;
     }
 
@@ -359,17 +359,17 @@ void ResourceController::SaveMaterialFile(const Material* material, const std::s
         file << MaterialSerializer::Serialize(*material);
         file.close();
 
-        LoggerSingleton::Instance().LogInfo("Material '" + material->name + "' saved successfully");
+        Logger::LogInfo<ResourceController>("Material '" + material->name + "' saved successfully");
     }
     else
     {
-        LoggerSingleton::Instance().LogError("Failed to open the file");
+        Logger::LogError<ResourceController>("Failed to open the file");
     }
 }
 
 void ResourceController::DeleteMaterialFile(const std::string& pathAndFilename)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::CreateMaterialFile -> Start");
+    Logger::LogTrace<ResourceController>("Start");
 
     try
     {
@@ -385,13 +385,13 @@ void ResourceController::DeleteMaterialFile(const std::string& pathAndFilename)
         }
 
         if (std::filesystem::remove(pathAndFilename))
-            LoggerSingleton::Instance().LogInfo("Material '" + pathAndFilename + "' deleted");
+            Logger::LogInfo<ResourceController>("Material '" + pathAndFilename + "' deleted");
         else
-            LoggerSingleton::Instance().LogWarning("Material '" + pathAndFilename + "' can't be deleted!");
+            Logger::LogWarning<ResourceController>("Material '" + pathAndFilename + "' can't be deleted!");
     }
     catch (const std::exception& e)
     {
-        LoggerSingleton::Instance().LogError("ResourceController::DeleteMaterialFile -> Exception: " + std::string(e.what()));
+        Logger::LogError<ResourceController>("ResourceController::DeleteMaterialFile -> Exception: " + std::string(e.what()));
     }
 }
 
@@ -399,23 +399,23 @@ void ResourceController::DeleteMaterialFromResourceManager(const Material* mater
 {
     if (material == nullptr)
     {
-        LoggerSingleton::Instance().LogTrace("ResourceController::DeleteMaterialFromResourceManager -> Material is null");
+        Logger::LogTrace<ResourceController>("ResourceController::DeleteMaterialFromResourceManager -> Material is null");
 
         return;
     }
 
-    LoggerSingleton::Instance().LogTrace("ResourceController::DeleteMaterialFromResourceManager -> Deleting material '" + material->name + "' (" + material->resourceId + ")");
+    Logger::LogTrace<ResourceController>("ResourceController::DeleteMaterialFromResourceManager -> Deleting material '" + material->name + "' (" + material->resourceId + ")");
 
     std::string materialResourceId = material->resourceId;
 
     ResourceManager::Instance().RemoveMaterial(material);
 
-    LoggerSingleton::Instance().LogDebug("Removed material '" + materialResourceId + "' from Resource manager");
+    Logger::LogDebug<ResourceController>("Removed material '" + materialResourceId + "' from Resource manager");
 }
 
 Material* ResourceController::LoadMaterial(const std::string pathAndFilename)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::LoadMaterial -> Loading material '" + pathAndFilename + "'");
+    Logger::LogTrace<ResourceController>("Loading material '" + pathAndFilename + "'");
 
     std::ifstream stream(pathAndFilename);
 
@@ -424,7 +424,7 @@ Material* ResourceController::LoadMaterial(const std::string pathAndFilename)
 
 Texture* ResourceController::LoadTexture(const std::string pathAndFilename)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::LoadTexture -> Loading texture '" + pathAndFilename + "'");
+    Logger::LogTrace<ResourceController>("Loading texture '" + pathAndFilename + "'");
 
     std::ifstream stream(pathAndFilename);
 
@@ -433,7 +433,7 @@ Texture* ResourceController::LoadTexture(const std::string pathAndFilename)
 
 Model& ResourceController::LoadModel(const std::string pathAndFilename)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::LoadModel -> Loading model '" + pathAndFilename + "'");
+    Logger::LogTrace<ResourceController>("Loading model '" + pathAndFilename + "'");
 
     std::ifstream stream(pathAndFilename);
 
@@ -442,7 +442,7 @@ Model& ResourceController::LoadModel(const std::string pathAndFilename)
 
 UiContent* ResourceController::LoadUiContent(const std::string pathAndFilename)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::LoadUiContent -> Loading ui '" + pathAndFilename + "'");
+    Logger::LogTrace<ResourceController>("Loading ui '" + pathAndFilename + "'");
 
     std::ifstream stream(pathAndFilename);
 
@@ -451,7 +451,7 @@ UiContent* ResourceController::LoadUiContent(const std::string pathAndFilename)
 
 Prefab* ResourceController::LoadPrefab(const std::string pathAndFilename)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::LoadPrefab -> Loading prefab '" + pathAndFilename + "'");
+    Logger::LogTrace<ResourceController>("Loading prefab '" + pathAndFilename + "'");
 
     std::ifstream stream(pathAndFilename);
 
@@ -464,13 +464,13 @@ Prefab* ResourceController::LoadPrefab(const std::string pathAndFilename)
 
 AudioClip* ResourceController::LoadAudio(const std::string pathAndFilename)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::LoadAudio -> Loading audio '" + pathAndFilename + "'");
+    Logger::LogTrace<ResourceController>("Loading audio '" + pathAndFilename + "'");
     std::ifstream stream(pathAndFilename);
 
     AudioClip* audio = AudioClipSerializer::Deserialize(stream);
     std::string filePath = audio->filePath;
     
-    LoggerSingleton::Instance().LogTrace("ResourceController::LoadAudio -> Loading audio from '" + filePath + "'");
+    Logger::LogTrace<ResourceController>("Loading audio from '" + filePath + "'");
 
     audio->data = DreamEngine::Core::IO::File::ReadBinary(filePath);
 
@@ -479,7 +479,7 @@ AudioClip* ResourceController::LoadAudio(const std::string pathAndFilename)
 
 void ResourceController::LoadMaterials(const std::vector<std::string>& materialFiles)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::LoadMaterials -> Start");
+    Logger::LogTrace<ResourceController>("Start");
 
     for (const std::string& materialFile : materialFiles)
     {
@@ -487,7 +487,7 @@ void ResourceController::LoadMaterials(const std::vector<std::string>& materialF
 
         if (material == nullptr)
         {
-            LoggerSingleton::Instance().LogError("ResourceController::LoadMaterials -> Material is null");
+            Logger::LogError<ResourceController>("Material is null");
             continue;
         }
 
@@ -497,7 +497,7 @@ void ResourceController::LoadMaterials(const std::vector<std::string>& materialF
 
 void ResourceController::LoadTextures(const std::vector<std::string>& textureFiles)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::LoadTextures -> Start");
+    Logger::LogTrace<ResourceController>("Start");
 
     for (const std::string& textureFile : textureFiles)
     {
@@ -505,7 +505,7 @@ void ResourceController::LoadTextures(const std::vector<std::string>& textureFil
 
         if (texture == nullptr)
         {
-            LoggerSingleton::Instance().LogError("ResourceController::LoadMaterials -> Material is null");
+            Logger::LogError<ResourceController>("Texture is null");
             continue;
         }
 
@@ -515,7 +515,7 @@ void ResourceController::LoadTextures(const std::vector<std::string>& textureFil
 
 void ResourceController::LoadModels(const std::vector<std::string>& modelFiles)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::LoadModels -> Start");
+    Logger::LogTrace<ResourceController>("Start");
 
     for (const std::string& modelFile : modelFiles)
     {
@@ -555,7 +555,7 @@ void ResourceController::LoadModels(const std::vector<std::string>& modelFiles)
 
 void ResourceController::LoadUiContents(const std::vector<std::string>& uiFiles)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::LoadUiContents -> Start");
+    Logger::LogTrace<ResourceController>("Start");
 
     for (const std::string& uiFile : uiFiles)
     {
@@ -572,7 +572,7 @@ void ResourceController::LoadUiContents(const std::vector<std::string>& uiFiles)
 
 void ResourceController::LoadPrefabs(const std::vector<std::string>& prefabFiles)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::LoadPrefabs -> Start");
+    Logger::LogTrace<ResourceController>("Start");
 
     for (const std::string& prefabFile : prefabFiles)
     {
@@ -588,7 +588,7 @@ void ResourceController::LoadPrefabs(const std::vector<std::string>& prefabFiles
 
 void ResourceController::LoadAudios(const std::vector<std::string>& audioFiles) 
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::LoadAudios -> Start");
+    Logger::LogTrace<ResourceController>("Start");
 
     for (const std::string& audioFile : audioFiles)
     {
@@ -605,11 +605,11 @@ void ResourceController::LoadAudios(const std::vector<std::string>& audioFiles)
 
 void ResourceController::AddScripts(const std::vector<ScriptInfo>& scriptInfos)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::AddScripts -> Start");
+    Logger::LogTrace<ResourceController>("Start");
 
     const std::map<std::string, Script*>& scripts = ResourceManager::Instance().GetScripts();
 
-    LoggerSingleton::Instance().LogTrace("ResourceController::AddScripts -> Adding new Scripts");
+    Logger::LogTrace<ResourceController>("Adding new Scripts");
 
     // add if not exists
     for (auto scriptInfo : scriptInfos)
@@ -636,7 +636,7 @@ void ResourceController::AddScripts(const std::vector<ScriptInfo>& scriptInfos)
 
     std::vector<Script*> scriptToRemove;
 
-    LoggerSingleton::Instance().LogTrace("ResourceController::AddScripts -> Removing remaining Scripts that not exists anymore");
+    Logger::LogTrace<ResourceController>("Removing remaining Scripts that not exists anymore");
 
     // remove if not exits
     for (auto [id, pScript] : scripts)
@@ -659,13 +659,12 @@ void ResourceController::AddScripts(const std::vector<ScriptInfo>& scriptInfos)
     for (const Script* script : scriptToRemove)
         ResourceManager::Instance().RemoveScript(script);
 
-    LoggerSingleton::Instance().LogTrace("ResourceController::AddScripts -> Finish");
+    Logger::LogTrace<ResourceController>("Finish");
 }
 
 void ResourceController::SavePrefab(Entity* entity)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::SavePrefab -> Start");
-    LoggerSingleton::Instance().LogTrace("ResourceController::SavePrefab -> saving entity as prefab -> " + std::to_string(entity->GetId()));
+    Logger::LogTrace<ResourceController>("Saving entity as prefab -> " + std::to_string(entity->GetId()));
 
     Prefab* prefab = new Prefab();
     prefab->name = entity->GetName();
@@ -677,7 +676,7 @@ void ResourceController::SavePrefab(Entity* entity)
 
     if (!result.isOk) 
     {
-        LoggerSingleton::Instance().LogError("ResourceController::SavePrefab -> " + result.errorMessage);
+        Logger::LogError<ResourceController>(result.errorMessage);
         ResourceManager::Instance().RemovePrefab(prefab);
     }
 }
@@ -721,17 +720,17 @@ void ResourceController::ReloadUiComponent(const path uiFile)
 
 Result ResourceController::TryAddToResourceManager(Material* material, const bool mustGenerateResourceId)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::TryAddToResourceManager -> Start");
+    Logger::LogTrace<ResourceController>("Start");
 
     if (material == nullptr)
     {
-        LoggerSingleton::Instance().LogError("ResourceController::TryAddToResourceManager -> Material is null");
+        Logger::LogError<ResourceController>("Material is null");
         return {"Material is null", false};
     }
 
     if (!mustGenerateResourceId && ResourceManager::Instance().GetMaterial(material->resourceId) != nullptr)
     {
-        LoggerSingleton::Instance().LogWarning("ResourceController::TryAddToResourceManager -> Material already exists in the resource manager");
+        Logger::LogWarning<ResourceController>("Material already exists in the resource manager");
         return {"Material already exists in the resource manager", false};
     }
 
@@ -740,24 +739,24 @@ Result ResourceController::TryAddToResourceManager(Material* material, const boo
     else
         ResourceManager::Instance().AddMaterial(material->resourceId, material);
 
-    LoggerSingleton::Instance().LogDebug("Material '" + material->name + "' (" + material->resourceId + ") added to the resource manager");
+    Logger::LogDebug<ResourceController>("Material '" + material->name + "' (" + material->resourceId + ") added to the resource manager");
 
     return {"", true};
 }
 
 Result ResourceController::TryAddToResourceManager(Texture* texture, const bool mustGenerateResourceId)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::TryAddToResourceManager -> Start");
+    Logger::LogTrace<ResourceController>("Start");
 
     if (texture == nullptr)
     {
-        LoggerSingleton::Instance().LogError("ResourceController::TryAddToResourceManager -> Texture is null");
+        Logger::LogError<ResourceController>("Texture is null");
         return {"Texture is null", false};
     }
 
     if (!mustGenerateResourceId && ResourceManager::Instance().GetTexture(texture->resourceId) != nullptr)
     {
-        LoggerSingleton::Instance().LogWarning("ResourceController::TryAddToResourceManager -> Texture already exists in the resource manager");
+        Logger::LogWarning<ResourceController>("Texture already exists in the resource manager");
         return {"Texture already exists in the resource manager", false};
     }
 
@@ -766,24 +765,24 @@ Result ResourceController::TryAddToResourceManager(Texture* texture, const bool 
     else
         ResourceManager::Instance().AddTexture(texture->resourceId, texture);
 
-    LoggerSingleton::Instance().LogDebug("Texture '" + texture->name + "' (" + texture->resourceId + ") added to the resource manager");
+    Logger::LogDebug<ResourceController>("Texture '" + texture->name + "' (" + texture->resourceId + ") added to the resource manager");
 
     return {"", true};
 }
 
 Result ResourceController::TryAddToResourceManager(Mesh* mesh, const bool mustGenerateResourceId)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::TryAddToResourceManager -> Start");
+    Logger::LogTrace<ResourceController>("Start");
 
     if (mesh == nullptr)
     {
-        LoggerSingleton::Instance().LogError("ResourceController::TryAddToResourceManager -> Mesh is null");
+        Logger::LogError<ResourceController>("Mesh is null");
         return {"Mesh is null", false};
     }
 
     if (!mustGenerateResourceId && ResourceManager::Instance().GetMesh(mesh->resourceId) != nullptr)
     {
-        LoggerSingleton::Instance().LogWarning("ResourceController::TryAddToResourceManager -> Mesh already exists in the resource manager");
+        Logger::LogWarning<ResourceController>("Mesh already exists in the resource manager");
         return {"Mesh already exists in the resource manager", false};
     }
 
@@ -792,24 +791,24 @@ Result ResourceController::TryAddToResourceManager(Mesh* mesh, const bool mustGe
     else
         ResourceManager::Instance().AddMesh(mesh->resourceId, mesh);
 
-    LoggerSingleton::Instance().LogDebug("Mesh '" + mesh->name + "' (" + mesh->resourceId + ") added to the resource manager");
+    Logger::LogDebug<ResourceController>("Mesh '" + mesh->name + "' (" + mesh->resourceId + ") added to the resource manager");
 
     return {"", true};
 }
 
 Result ResourceController::TryAddToResourceManager(UiContent* uiContent, const bool mustGenerateResourceId)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::TryAddToResourceManager -> Start");
+    Logger::LogTrace<ResourceController>("Start");
 
     if (uiContent == nullptr)
     {
-        LoggerSingleton::Instance().LogError("ResourceController::TryAddToResourceManager -> Mesh is null");
+        Logger::LogError<ResourceController>("UIContent is null");
         return {"UIContent is null", false};
     }
 
     if (!mustGenerateResourceId && ResourceManager::Instance().GetMesh(uiContent->resourceId) != nullptr)
     {
-        LoggerSingleton::Instance().LogWarning("ResourceController::TryAddToResourceManager -> UIContent already exists in the resource manager");
+        Logger::LogWarning<ResourceController>("UIContent already exists in the resource manager");
         return {"UIContent already exists in the resource manager", false};
     }
 
@@ -818,24 +817,24 @@ Result ResourceController::TryAddToResourceManager(UiContent* uiContent, const b
     else
         ResourceManager::Instance().AddUiContent(uiContent->resourceId, uiContent);
 
-    LoggerSingleton::Instance().LogDebug("UIContent '" + uiContent->name + "' (" + uiContent->resourceId + ") added to the resource manager");
+    Logger::LogDebug<ResourceController>("UIContent '" + uiContent->name + "' (" + uiContent->resourceId + ") added to the resource manager");
 
     return {"", true};
 }
 
 Result ResourceController::TryAddToResourceManager(Prefab* prefab, const bool mustGenerateResourceId)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::TryAddToResourceManager -> Start");
+    Logger::LogTrace<ResourceController>("Start");
 
     if (prefab == nullptr)
     {
-        LoggerSingleton::Instance().LogError("ResourceController::TryAddToResourceManager -> Prefab is null");
+        Logger::LogError<ResourceController>("Prefab is null");
         return {"Prefab is null", false};
     }
 
     if (!mustGenerateResourceId && ResourceManager::Instance().GetMesh(prefab->resourceId) != nullptr)
     {
-        LoggerSingleton::Instance().LogWarning("ResourceController::TryAddToResourceManager -> Prefab already exists in the resource manager");
+        Logger::LogWarning<ResourceController>("Prefab already exists in the resource manager");
         return {"Prefab already exists in the resource manager", false};
     }
 
@@ -844,24 +843,24 @@ Result ResourceController::TryAddToResourceManager(Prefab* prefab, const bool mu
     else
         ResourceManager::Instance().AddPrefab(prefab->resourceId, prefab);
 
-    LoggerSingleton::Instance().LogDebug("Prefab '" + prefab->name + "' (" + prefab->resourceId + ") added to the resource manager");
+    Logger::LogDebug<ResourceController>("Prefab '" + prefab->name + "' (" + prefab->resourceId + ") added to the resource manager");
 
     return {"", true};
 }
 
 Result ResourceController::TryAddToResourceManager(AudioClip* audioClip, const bool mustGenerateResourceId)
 {
-    LoggerSingleton::Instance().LogTrace("ResourceController::TryAddToResourceManager -> Start");
+    Logger::LogTrace<ResourceController>("Start");
 
     if (audioClip == nullptr)
     {
-        LoggerSingleton::Instance().LogError("ResourceController::TryAddToResourceManager -> audioClip is null");
+        Logger::LogError<ResourceController>("AudioClip is null");
         return {"AudioClip is null", false};
     }
 
     if (!mustGenerateResourceId && ResourceManager::Instance().GetAudio(audioClip->resourceId) != nullptr)
     {
-        LoggerSingleton::Instance().LogWarning("ResourceController::TryAddToResourceManager -> AudioClip already exists in the resource manager");
+        Logger::LogWarning<ResourceController>("AudioClip already exists in the resource manager");
         return {"AudioClip already exists in the resource manager", false};
     }
 
@@ -870,7 +869,7 @@ Result ResourceController::TryAddToResourceManager(AudioClip* audioClip, const b
     else
         ResourceManager::Instance().AddAudio(audioClip->resourceId, audioClip);
 
-    LoggerSingleton::Instance().LogDebug("AudioClip '" + audioClip->name + "' (" + audioClip->resourceId + ") added to the resource manager");
+    Logger::LogDebug<ResourceController>("AudioClip '" + audioClip->name + "' (" + audioClip->resourceId + ") added to the resource manager");
 
     return {"", true};
 }

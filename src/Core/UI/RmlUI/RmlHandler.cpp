@@ -3,7 +3,7 @@
 #include "CustomRenderInterface_GL3.h"
 #include "RmlClickBind.h"
 #include "RmlClickListener.h"
-#include "Loggers/LoggerSingleton.h"
+#include "Loggers/Logger.h"
 #include "RmlUi_Platform_GLFW.h"
 #include "RmlUi_Renderer_GL3.h"
 #include "../../../Vendors/RmlUi/Source/Core/DataModel.h"
@@ -24,7 +24,7 @@ std::vector<RmlUiInstance*> RmlHandler::m_sUiInstances;
 
 void RmlHandler::Initialize(GLFWwindow* window, int width, int height)
 {
-    Loggers::LoggerSingleton::Instance().LogTrace("RmlHandler::Initialize -> Start");
+    Loggers::Logger::LogTrace<RmlHandler>("Start");
 
     glfwMakeContextCurrent(window);
 
@@ -154,7 +154,7 @@ void RmlHandler::AddFont(Font* font)
     const bool isFontOk = Rml::LoadFontFace(font->data, "", Rml::Style::FontStyle::Normal);
 
     if (!isFontOk)
-        Loggers::LoggerSingleton::Instance().LogWarning("Rml font load failed -> " + font->path);
+        Loggers::Logger::LogWarning<RmlHandler>("Rml font load failed -> " + font->path);
 }
 
 void RmlHandler::Set(UiInstance* instance, const std::string prop, std::string& value)
@@ -438,7 +438,7 @@ void RmlHandler::Reload(RmlUiInstance* ui)
 
     if (!newDocument)
     {
-        Loggers::LoggerSingleton::Instance().LogWarning("RmlHandler::Reload -> reload failed");
+        Loggers::Logger::LogWarning<RmlHandler>("Reload failed");
         return;
     }
 
