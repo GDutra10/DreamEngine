@@ -7,7 +7,7 @@
 #include "OpenGLFrameBuffer.h"
 #include "../../ECS/Components/TransformComponent.h"
 #include "../../ECS/Components/MeshComponent.h"
-#include "../../Loggers/LoggerSingleton.h"
+#include "../../Loggers/Logger.h"
 
 using namespace DreamEngine::Core::Render;
 using namespace DreamEngine::Core::Render::OpenGL;
@@ -110,7 +110,7 @@ Texture* OpenGLRenderAPI::CreateTexture(unsigned char* data, int width, int heig
         return texture;
     }
 
-    Loggers::LoggerSingleton::Instance().LogError("Failed to load texture");
+    Loggers::Logger::LogError<OpenGLRenderAPI>("Failed to load texture");
 
     return nullptr;
 }
@@ -245,11 +245,11 @@ std::string& checkCompileErrorsByShader(const std::string& name, const unsigned 
         logMessage.append(toString(type));
         logMessage.append(" ");
         logMessage.append(infoLog);
-        DreamEngine::Core::Loggers::LoggerSingleton::Instance().LogError(logMessage);
+        DreamEngine::Core::Loggers::Logger::LogError<OpenGLRenderAPI>(logMessage);
     }
     else
     {
-        DreamEngine::Core::Loggers::LoggerSingleton::Instance().LogInfo(
+        DreamEngine::Core::Loggers::Logger::LogInfo<OpenGLRenderAPI>(
             "Shader '" + name + "' (" + toString(type) + ") compiled successfully");
     }
 

@@ -2,7 +2,7 @@
 #include <fstream>
 #include <sstream>
 
-#include "../Loggers/LoggerSingleton.h"
+#include "../Loggers/Logger.h"
 
 
 using namespace DreamEngine::Core::IO;
@@ -13,7 +13,7 @@ std::string File::ReadAllText(const std::string& filePath)
 
     if (!file.is_open())
     {
-        Loggers::LoggerSingleton::Instance().LogError("Error opening file: " + filePath);
+        Loggers::Logger::LogError<File>("Error opening file: " + filePath);
         return "";
     }
 

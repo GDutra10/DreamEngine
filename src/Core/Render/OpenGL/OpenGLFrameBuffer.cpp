@@ -1,7 +1,7 @@
 #include "OpenGLFrameBuffer.h"
 
 
-#include "../../Loggers/LoggerSingleton.h"
+#include "../../Loggers/Logger.h"
 #include "glad/glad.h"
 
 using namespace DreamEngine::Core::Loggers;
@@ -29,7 +29,7 @@ OpenGLFrameBuffer::OpenGLFrameBuffer(const int width, const int height, unsigned
     glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, m_renderBufferId);
 
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-        Loggers::LoggerSingleton::Instance().LogError("ERROR::FRAMEBUFFER:: Framebuffer is not complete!");
+        Loggers::Logger::LogError<OpenGLFrameBuffer>("ERROR::FRAMEBUFFER:: Framebuffer is not complete!");
 
     // Unbind buffers
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -59,7 +59,7 @@ void OpenGLFrameBuffer::Rescale(const int width, const int height)
     GLenum err = glGetError();
 
     if (err != GL_NO_ERROR)
-        Loggers::LoggerSingleton::Instance().LogError("OpenGLFrameBuffer::Rescale -> OpenGL error: " + std::to_string(err));
+        Loggers::Logger::LogError<OpenGLFrameBuffer>("OpenGLFrameBuffer::Rescale -> OpenGL error: " + std::to_string(err));
 }
 
 void OpenGLFrameBuffer::Attach()

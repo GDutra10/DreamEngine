@@ -1,8 +1,7 @@
 #include "EntityController.h"
 
-#include "Loggers/LoggerSingleton.h"
 #include "../../Core/GameSystem/Definitions/EntityDefinition.h"
-#include "../../Core/Loggers/LoggerSingleton.h"
+#include "../../Core/Loggers/Logger.h"
 
 using namespace DreamEngine::Core::Loggers;
 using namespace DreamEngine::Core::GameSystem::Definitions;
@@ -12,7 +11,7 @@ EntityController::EntityController(EditorContext& editorContext) : m_editorConte
 
 void EntityController::AddEntity()
 {
-    LoggerSingleton::Instance().LogInfo("Add new Entity");
+    Logger::LogInfo<EntityController>("Add new Entity");
 
     EntityManager* entityManager = m_editorContext.GetEntityManager();
     Entity* entity = entityManager->AddEntity("entity");

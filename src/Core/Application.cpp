@@ -4,7 +4,7 @@
 #include "Render/OpenGL/OpenGLRenderAPI.h"
 #include "../Core/Inputs/Input.h"
 #include "../Core/Resources/ResourceManager.h"
-#include "../Core/Loggers/LoggerSingleton.h"
+#include "../Core/Loggers/Logger.h"
 #include "../Core/Systems/InputSystem.h"
 
 using namespace DreamEngine::Core;
@@ -109,7 +109,7 @@ void Application::Run(Game* game, ApplicationOptions& options)
     catch (const std::exception& e)
     {
         std::string exception = e.what();
-        LoggerSingleton::Instance().LogError("Exception: " + exception);
+        Logger::LogError<Application>("Exception: " + exception);
         glfwTerminate();
     }
 }
@@ -480,7 +480,7 @@ Key Application::GetKeyByGLFWKey(const int key)
             return WORLD_2;
         default:
         {
-            LoggerSingleton::Instance().LogWarning("Key '" + std::to_string(key) + "' not mapped!");
+            Logger::LogWarning<Application>("Key '" + std::to_string(key) + "' not mapped!");
             //throw std::exception("Key not mapped");
             return Key::UNKONOW;
         }

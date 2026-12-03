@@ -1,5 +1,5 @@
 #include "FirstScene.h"
-#include <Loggers/LoggerSingleton.h>
+#include <Loggers/Logger.h>
 #include <IO/File.h>
 #include <Resources/ResourceManager.h>
 #include <Application.h>

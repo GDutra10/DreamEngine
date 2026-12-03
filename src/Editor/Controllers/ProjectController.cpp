@@ -5,7 +5,7 @@
 #include "Application.h"
 #include "DotNetCliController.h"
 #include "EngineDefine.h"
-#include "Loggers/LoggerSingleton.h"
+#include "Loggers/Logger.h"
 
 #include "../EditorDefine.h"
 #include "../Helpers/FileHelper.h"
@@ -107,11 +107,11 @@ ResultWithData<ProjectConfiguration> ProjectController::CreateProjectConfigurati
         result.data = projectConfiguration;
         result.isOk = true;
 
-        Core::Loggers::LoggerSingleton::Instance().LogTrace("ProjectController::CreateProjectConfiguration -> Created project successfully");
+        Core::Loggers::Logger::LogTrace<ProjectController>("Created project successfully");
     }
     else
     {
-        Core::Loggers::LoggerSingleton::Instance().LogError("Failed to open the file");
+        Core::Loggers::Logger::LogError<ProjectController>("Failed to open the file");
         result.errorMessage = "Failed to open the file";
         result.isOk = false;
     }
@@ -126,12 +126,12 @@ void ProjectController::LoadProjectConfiguration()
     if (projectConfiguration.isLoaded && !projectConfiguration.projectName.empty())
         LoadProjectConfiguration(projectConfiguration);
     else
-        Loggers::LoggerSingleton::Instance().LogWarning("ProjectController::LoadProjectConfiguration -> There is no project loaded");
+        Loggers::Logger::LogWarning<ProjectController>("There is no project loaded");
 }
 
 void ProjectController::LoadProjectConfiguration(ProjectConfiguration& projectConfiguration)
 {
-    Loggers::LoggerSingleton::Instance().LogTrace("ProjectController::LoadProjectConfiguration -> Loading project configuration -> Start");
+    Loggers::Logger::LogTrace<ProjectController>("Loading project configuration -> Start");
 
     // reset entities
     m_editorContext.GetEntityManager()->Reset();
@@ -146,7 +146,7 @@ void ProjectController::LoadProjectConfiguration(ProjectConfiguration& projectCo
     LoadDefaultResources();
     LoadResourcesFromProject(projectConfiguration);
 
-    Loggers::LoggerSingleton::Instance().LogTrace("ProjectController::LoadProjectConfiguration -> Loading project configuration -> Finish");
+    Loggers::Logger::LogTrace<ProjectController>("Loading project configuration -> Finish");
 }
 
 void ProjectController::LoadDefaultResources()

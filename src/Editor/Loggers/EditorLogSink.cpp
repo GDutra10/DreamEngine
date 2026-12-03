@@ -1,4 +1,4 @@
-#include "EditorLogger.h"
+#include "EditorLogSink.h"
 #include "../../Core/Helpers/DateHelper.h"
 #include "../../Core/Helpers/LoggerHelper.h"
 
@@ -9,12 +9,12 @@ using namespace DreamEngine::Core::Helpers;
 #define MAXIMUM_LOG_IN_VECTOR 1000
 #endif
 
-EditorLogger::EditorLogger()
+EditorLogSink::EditorLogSink()
 {
     m_logs = std::vector<Log>();
 }
 
-void EditorLogger::Process(const Log log)
+void EditorLogSink::Process(const Log& log)
 {
     Log newLog = log;
     newLog.message = 
@@ -32,12 +32,12 @@ void EditorLogger::Process(const Log log)
     m_logs.push_back(newLog);
 }
 
-void EditorLogger::Clear()
+void EditorLogSink::Clear()
 {
     m_logs.clear();
 }
 
-std::vector<Log>& EditorLogger::GetLogs()
+std::vector<Log>& EditorLogSink::GetLogs()
 {
     return m_logs;
 }

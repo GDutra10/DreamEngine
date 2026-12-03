@@ -19,7 +19,7 @@ using namespace DreamEngine::Core::Loggers;
 int main()
 {
 #ifdef _DEBUG
-    LoggerSingleton::Instance().Attach(new ConsoleLogger());
+    LoggerSingleton::Instance().Attach(new ConsoleLogSink());
 #endif
 
     std::map<std::string, Scene*> scenes;

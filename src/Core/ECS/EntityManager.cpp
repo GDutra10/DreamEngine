@@ -1,7 +1,7 @@
 #include "EntityManager.h"
 
 #include "EntityMemoryPool.h"
-#include "../Loggers/LoggerSingleton.h"
+#include "../Loggers/Logger.h"
 #include "UI/UiManager.h"
 #include "../Systems/AudioSystem.h"
 
@@ -59,7 +59,7 @@ Entity* EntityManager::AddEntity(const std::string& tag)
     const auto entityId = EntityMemoryPool::Instance().AddEntity(tag);
 	const auto entity = new Entity(entityId);
     
-    Loggers::LoggerSingleton::Instance().LogTrace("EntityManager::AddEntity -> Adding entity with tag: " + tag + ", id: " + std::to_string(entityId));
+    Loggers::Logger::LogTrace<EntityManager>("Adding entity with tag: " + tag + ", id: " + std::to_string(entityId));
 
 	m_entitiesToAdd.push_back(entity);
 	m_totalEntities++;
@@ -114,7 +114,7 @@ Entity* EntityManager::GetEntityById(size_t id, bool shouldLookEntitiesToAdd)
 
 void EntityManager::RemoveEntity(Entity* entity)
 {
-    Loggers::LoggerSingleton::Instance().LogTrace("EntityManager::RemoveEntity -> Removing entity with id: " + std::to_string(entity->GetId()));
+    Loggers::Logger::LogTrace<EntityManager>("Removing entity with id: " + std::to_string(entity->GetId()));
 
     std::vector<Entity*> entitiesToRemove;
 

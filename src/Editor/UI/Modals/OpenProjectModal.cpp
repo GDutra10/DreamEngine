@@ -6,7 +6,7 @@
 #include "../../Serializers/ProjectConfigurationSerializer.h"
 #include "../../../Core/Loggers/Logger.h"
 #include "../../Vendors/imgui/imgui.h"
-#include "Loggers/LoggerSingleton.h"
+#include "Loggers/Logger.h"
 
 using namespace DreamEngine::Editor::UI::Modals;
 using namespace DreamEngine::Core::Loggers;
@@ -42,15 +42,15 @@ void OpenProjectModal::DrawContent()
 
         m_fileDialog.Open( [this](const std::string& filePath) -> bool
         {
-            LoggerSingleton::Instance().LogDebug("Open project selected!");
+            Logger::LogDebug<OpenProjectModal>("Open project selected!");
 
             std::filesystem::path path(filePath);
 
-            LoggerSingleton::Instance().LogDebug(path.extension().string());
+            Logger::LogDebug<OpenProjectModal>(path.extension().string());
 
             if (path.extension().string() != EDITOR_PROJECT_FILE_EXTENSION)
             {
-                LoggerSingleton::Instance().LogError("The file is not a project file");
+                Logger::LogError<OpenProjectModal>("The file is not a project file");
                 return false;
             }
 
@@ -58,7 +58,7 @@ void OpenProjectModal::DrawContent()
 
             if (!stream.is_open())
             {
-                LoggerSingleton::Instance().LogError("Can't open the editor project file!");
+                Logger::LogError<OpenProjectModal>("Can't open the editor project file!");
                 return false;
             }
 
@@ -94,7 +94,7 @@ void OpenProjectModal::DrawContent()
     if (ImGui::Button("Create"))
     {
         if (m_selectedPath.string() == "" || m_newProjectName[0] == '\0')
-            Core::Loggers::LoggerSingleton::Instance().LogWarning("selected path or project name is empty");
+            Core::Loggers::Logger::LogWarning<OpenProjectModal>("selected path or project name is empty");
         else
         {
             Models::ResultWithData<Models::ProjectConfiguration> result = m_projectController.CreateProjectConfiguration(m_selectedPath.string(), std::string(m_newProjectName));

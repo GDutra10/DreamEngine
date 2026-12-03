@@ -10,7 +10,7 @@
 #include "Vendors/imgui/ImGuizmo.h"
 #include "Vendors/stb_image.h"
 #include "../Core/Application.h"
-#include "../Core/Loggers/LoggerSingleton.h"
+#include "../Core/Loggers/Logger.h"
 #include "../Core/Render/Factories/MeshFactory.h"
 #include "../Core/Inputs/Input.h"
 #include "../Core/IO/File.h"
@@ -136,12 +136,12 @@ bool EditorScene::ChangeScene(const std::string sceneName)
 {
     if (m_editorContext.GetSceneData()->path.stem().string() == sceneName)
     {
-        LoggerSingleton::Instance().LogWarning("The scene '" + sceneName + "' is already loaded.");
+        Logger::LogWarning<EditorScene>("The scene '" + sceneName + "' is already loaded.");
 
         return false;
     }
 
-    LoggerSingleton::Instance().LogTrace("EditorScene::ChangeScene -> Changing scene to '" + sceneName + "'.");
+    Logger::LogTrace<EditorScene>("Changing scene to '" + sceneName + "'.");
 
     const path currentDirectory = m_editorContext.GetProjectConfiguration().projectPath;
     const vector<std::string> sceneFiles = Helpers::FileHelper::GetFilesWithExtension(currentDirectory, EDITOR_DEFAULT_SCENE_FILE_EXTENSION);
@@ -170,7 +170,7 @@ bool EditorScene::ChangeScene(const std::string sceneName)
         return true;
     }
 
-    LoggerSingleton::Instance().LogWarning("Scene '" + sceneName + "' not found!");
+    Logger::LogWarning<EditorScene>("Scene '" + sceneName + "' not found!");
 
     return false;
 }

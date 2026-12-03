@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <ECS/Components/AudioListenerComponent.h>
 #include <ECS/Components/AudioEmitterComponent.h>
-#include <Loggers/LoggerSingleton.h>
+#include <Loggers/Logger.h>
 
 using namespace DreamEngine::Core::Loggers;
 using namespace DreamEngine::Core::Systems;
@@ -28,7 +28,7 @@ void AudioSystem::SetBackend(AudioBackend* audioBackend)
 AudioHandle AudioSystem::Play(const std::string& resourceId, AudioPlayOptions options)
 {
     if (options.spatial)
-        LoggerSingleton::Instance().LogWarning("AudioSystem::Play -> Cannot play spatial audio '" + resourceId + "' without an entity. Falling back to non-spatial playback.");
+        Logger::LogWarning<AudioSystem>("Cannot play spatial audio '" + resourceId + "' without an entity. Falling back to non-spatial playback.");
 
     options.spatial = false;
 

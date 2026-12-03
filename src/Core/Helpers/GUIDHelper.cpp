@@ -5,7 +5,7 @@
 #include <sstream>
 #include <iomanip>
 
-#include "../Loggers/LoggerSingleton.h"
+#include "../Loggers/Logger.h"
 
 
 using namespace DreamEngine::Core::Helpers;
@@ -16,7 +16,7 @@ std::string GUIDHelper::GenerateGUID()
 
     if (CoCreateGuid(&guid) != S_OK)
     {
-        Loggers::LoggerSingleton::Instance().LogError("Error to generate the guid!");
+        Loggers::Logger::LogError<GUIDHelper>("Error to generate the guid!");
 
         return "Error to generate GUID";
     }

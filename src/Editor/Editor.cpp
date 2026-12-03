@@ -8,10 +8,10 @@
 #include "../Core/Application.h"
 #include "../Profiling/Profiler.h"
 #include "../Core/Timer.h"
-#include "../Core/Loggers/LoggerSingleton.h"
-#include "../Core/Loggers/ConsoleLogger.h"
+#include "../Core/Loggers/Logger.h"
+#include "../Core/Loggers/ConsoleLogSink.h"
 #include "Vendors/imgui/imgui.h"
-#include "Loggers/EditorLogger.h"
+#include "Loggers/EditorLogSink.h"
 #include "Models/EditorConfiguration.h"
 #include "Models/ProjectConfiguration.h"
 
@@ -49,7 +49,7 @@ int main()
 
     // adding logs
     #ifdef _DEBUG
-        LoggerSingleton::Instance().Attach(new ConsoleLogger());
+        Logger::Attach(new ConsoleLogSink());
     #endif
 
     // init game

@@ -2,7 +2,7 @@
 
 #include "../../Controllers/EntityController.h"
 #include "../../Vendors/imgui/imgui.h"
-#include "../../../Core/Loggers/LoggerSingleton.h"
+#include "../../../Core/Loggers/Logger.h"
 #include "../../../Core/Inputs/Input.h"
 #include "../../../Core/Inputs/Key.h"
 #include "ECS/Components/ChildrenComponent.h"

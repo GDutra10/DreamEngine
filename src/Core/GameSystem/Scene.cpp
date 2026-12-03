@@ -12,7 +12,7 @@
 #include "Sync/GameSynchronizer.h"
 #include "PreFab.h"
 #include "Definitions/SceneDefinition.h"
-#include "Loggers/LoggerSingleton.h"
+#include "Loggers/Logger.h"
 #include "Systems/AudioSystem.h"
 #include "Systems/InputSystem.h"
 
@@ -46,13 +46,13 @@ void Scene::SetMainCameraEntity(Entity* entity)
 
 int Scene::InstantiatePrefab(const char* resourceId, glm::vec3 position)
 {
-    LoggerSingleton::Instance().LogTrace("Scene::IntantiatePrefab -> Start -> resource id: " + std::string(resourceId));
+    Logger::LogTrace<Scene>("Start -> resource id: " + std::string(resourceId));
     
     Prefab* prefab = ResourceManager::Instance().GetPrefab(resourceId);
 
     if (prefab == nullptr)
     {
-        LoggerSingleton::Instance().LogTrace("Scene::IntantiatePrefab -> Prefab not found");
+        Logger::LogTrace<Scene>("Prefab not found");
         return -1;
     }
 

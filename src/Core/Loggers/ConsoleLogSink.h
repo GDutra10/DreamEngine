@@ -19,15 +19,13 @@
 namespace DreamEngine::Core::Loggers
 {
 
-using namespace DreamEngine::Core::Helpers;
-
-class CORE_API ConsoleLogger final : public Logger
+class CORE_API ConsoleLogSink final : public LogSink
 {
    public:
-    void Process(const Log log) override;
+    void Process(const Log& log) override;
 
    private:
-    static std::string GetColor(const LogLevel logLevel);
+    static std::string_view GetColor(const LogLevel logLevel);
 };
 }  // namespace DreamEngine::Core::Loggers
 #endif

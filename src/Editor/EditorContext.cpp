@@ -1,7 +1,7 @@
 #include "../Core/Application.h"
 #include "../Core/ECS/Components/ChildrenComponent.h"
 #include "../Core/ECS/Components/UiComponent.h"
-#include "../Core/Loggers/LoggerSingleton.h"
+#include "../Core/Loggers/Logger.h"
 #include "../Core/Resources/ResourceManager.h"
 #include "../Core/GameSystem/Definitions/SceneDefinition.h"
 #include "EditorDefine.h"
@@ -18,9 +18,9 @@ using namespace DreamEngine::Editor;
 using namespace DreamEngine::Editor::Helpers;
 
 EditorContext::EditorContext(ProjectConfiguration& projectConfig, EditorConfiguration& editorConfig, Scene* pEditorScene)
-    : m_editorLogger(new EditorLogger()), m_projectConfig(projectConfig), m_editorConfig(editorConfig), m_pEntityManager(pEditorScene->GetEntityManager()), m_pEditorScene(pEditorScene)
+    : m_editorLogSink(new EditorLogSink()), m_projectConfig(projectConfig), m_editorConfig(editorConfig), m_pEntityManager(pEditorScene->GetEntityManager()), m_pEditorScene(pEditorScene)
 {
-    LoggerSingleton::Instance().Attach(m_editorLogger);
+    Logger::Attach(m_editorLogSink);
 }
 
 SceneDefinition* DreamEngine::Editor::EditorContext::GetSceneData() const
@@ -78,9 +78,9 @@ bool EditorContext::IsViewSceneData() const
     return m_isViewSceneData;
 }
 
-EditorLogger* EditorContext::GetEditorLogger() const
+EditorLogSink* EditorContext::GetEditorLogger() const
 {
-    return m_editorLogger;
+    return m_editorLogSink;
 }
 
 RenderView* EditorContext::GetSceneRenderView() const

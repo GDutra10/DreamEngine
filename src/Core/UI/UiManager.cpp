@@ -1,5 +1,5 @@
 #include "UiManager.h"
-#include "Loggers/LoggerSingleton.h"
+#include "Loggers/Logger.h"
 
 
 
@@ -11,7 +11,7 @@ UiManager UiManager::m_sUiManager;
 
 void UiManager::Initialize(GLFWwindow* window, int width, int height)
 {
-    LoggerSingleton::Instance().LogTrace("UiManager::Initialize -> Start");
+    Logger::LogTrace<UiManager>("Start");
     m_sUiManager = UiManager();
     m_sUiManager.m_pUiHandler->Initialize(window, width, height);
 }
