@@ -3,6 +3,7 @@
 #include "EntityMemoryPool.h"
 #include "../Loggers/LoggerSingleton.h"
 #include "UI/UiManager.h"
+#include "../Systems/AudioSystem.h"
 
 using namespace DreamEngine::Core::ECS;
 
@@ -30,6 +31,7 @@ void EntityManager::Update()
         else  // remove the tag in entity_map
             m_entityMap.erase(entityTag);
 
+        DreamEngine::Core::Systems::AudioSystem::Instance().StopByEntity(entity->GetId());
         EntityMemoryPool::Instance().RemoveEntity(entity->GetId());
 
         delete entity;

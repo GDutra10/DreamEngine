@@ -1,5 +1,6 @@
 ﻿using DreamEngine.ECS;
 using DreamEngine.ECS.Components;
+using DreamEngine.Math;
 
 namespace DreamEngine.Scripting;
 
@@ -38,8 +39,8 @@ public class Script
     public virtual void OnCollisionStay(Entity other) { }
     public virtual void OnCollisionExit(Entity other) { }
 
-    protected Entity CreateEntity(string tag = "default", string name = "") 
-        => Game.Scene.CreateEntity(tag, name);
+    protected Entity CreateEntity(string tag, string name, Vector3 position) 
+        => Game.Scene.CreateEntity(tag, name, position);
 
     // helpers
     protected T? GetComponent<T>() where T : Component => Entity.GetComponent<T>();

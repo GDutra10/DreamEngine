@@ -17,11 +17,28 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v4
 
+    - name: Cache vendor dependencies
+      id: cache-vendors
+      uses: actions/cache@v4
+      with:
+        path: |
+          src/Vendors/glfw
+          src/Vendors/glm
+          src/Vendors/assimp
+          src/Vendors/json
+          src/Vendors/RmlUi
+          src/Vendors/freetype
+          src/Vendors/miniaudio
+          src/Vendors/ImGuiFileDialog
+          src/Vendors/ImGuizmo
+        key: ${{ runner.os }}-vendors-${{ hashFiles('src/Vendors/vendors.bat') }}
+
     - name: Clone vendor dependencies
+      if: steps.cache-vendors.outputs.cache-hit != 'true'
       shell: cmd
       run: |
-        if not exist Vendors mkdir Vendors
-        cd src/Vendors
+        if not exist src\Vendors mkdir src\Vendors
+        cd src\Vendors
         call vendors.bat
 
     - name: Configure CMake

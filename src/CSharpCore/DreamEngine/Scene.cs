@@ -2,6 +2,7 @@ using DreamEngine.Audio;
 using DreamEngine.Core;
 using DreamEngine.ECS;
 using DreamEngine.ECS.Components;
+using DreamEngine.Math;
 using DreamEngine.Sync;
 using DreamEngine.Sync.Data;
 
@@ -22,9 +23,9 @@ public class Scene
 
     internal Entity CameraEntity { get; set; } = null!;
 
-    public Entity CreateEntity(string tag, string name = "")
+    public Entity CreateEntity(string tag, string name, Vector3 position)
     {
-        var entity = SceneManager.CreateEntity(tag, name);
+        var entity = SceneManager.CreateEntity(tag, name, position);
 
         EntitiesToAdd[entity.Id] = entity;
 
@@ -38,7 +39,7 @@ public class Scene
         return entity != null && SceneManager.DestroyEntity(entity.Id);
     }
 
-    public bool PrefabInstantiate(string resourceId) => SceneManager.PrefabInstantiate(resourceId);
+    public bool PrefabInstantiate(string resourceId, Vector3 position) => SceneManager.PrefabInstantiate(resourceId, position);
 
     public void SetShowCursor(bool showCursor)
     {
