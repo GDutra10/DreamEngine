@@ -311,6 +311,15 @@ void EditorScene::DrawMenuBar()
             }
             ImGui::EndMenu();
         }
+        if (ImGui::BeginMenu("Build"))
+        {
+            if (ImGui::MenuItem("Generate Asset Package"))
+            {
+                m_projectController.GenerateAssetPackage();
+            }
+            ImGui::EndMenu();
+        }
+
         if (ImGui::BeginMenu("Help"))
         {
             if (ImGui::MenuItem("About"))

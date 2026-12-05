@@ -17,6 +17,7 @@ class CORE_API SceneDefinitionSerializer
    public:
     static json Serialize(SceneDefinition& sceneDefition);
     static SceneDefinition Deserialize(std::ifstream& stream);
+    static SceneDefinition Deserialize(const json& jsonScene);
 };
 
 }  // namespace DreamEngine::Core::Serializers

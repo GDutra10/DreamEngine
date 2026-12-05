@@ -1,6 +1,7 @@
 #include "ProjectController.h"
 
 #include <fstream>
+#include <format>
 
 #include "Application.h"
 #include "DotNetCliController.h"
@@ -10,6 +11,8 @@
 #include "../EditorDefine.h"
 #include "../Helpers/FileHelper.h"
 #include "../Serializers/ProjectConfigurationSerializer.h"
+#include "../Packaging/ProjectPackager.h"
+#include "../Helpers/FileHelper.h"
 
 #include "../Vendors/assimp/contrib/pugixml/src/pugixml.hpp"
 #include "IO/File.h"
@@ -21,6 +24,9 @@
 using namespace DreamEngine::Editor::Controllers;
 using namespace DreamEngine::Editor::Helpers;
 using namespace DreamEngine::Editor::Serializers;
+using namespace DreamEngine::Editor::Packaging;
+using namespace DreamEngine::Editor::Helpers;
+using namespace DreamEngine::Core::Loggers;
 
 ProjectController::ProjectController(EditorContext& editorContext, ResourceController& resourceController, ScriptController& scriptController) 
     : m_editorContext(editorContext)
@@ -147,6 +153,53 @@ void ProjectController::LoadProjectConfiguration(ProjectConfiguration& projectCo
     LoadResourcesFromProject(projectConfiguration);
 
     Loggers::Logger::LogTrace<ProjectController>("Loading project configuration -> Finish");
+}
+
+void ProjectController::GenerateAssetPackage()
+{
+    auto& projectConfiguration = m_editorContext.GetProjectConfiguration();
+
+    if (!projectConfiguration.isLoaded)
+    {
+        Core::Loggers::Logger::LogError<ProjectController>("No project is currently loaded");
+        return;
+    }
+
+    const auto defaultAssetsPath = std::filesystem::current_path() / "Assets";
+
+    const auto outputPath = std::filesystem::path(projectConfiguration.projectPath) / "Build" / "Game.pak";
+
+    Core::Loggers::Logger::LogInfo<ProjectController>("Starting asset packaging...");
+    Core::Loggers::Logger::LogInfo<ProjectController>("Project: " + projectConfiguration.projectName);
+    Core::Loggers::Logger::LogInfo<ProjectController>("Default assets: " + defaultAssetsPath.string());
+    Core::Loggers::Logger::LogInfo<ProjectController>("Output: " + outputPath.string());
+
+    ProjectPackager packager;
+
+    const auto result = packager.Package(projectConfiguration, defaultAssetsPath, outputPath);
+
+    if (!result.success)
+    {
+        Core::Loggers::Logger::LogError<ProjectController>("Asset packaging failed: " + result.error);
+        return;
+    }
+
+    const double packageSizeMB = static_cast<double>(result.packageSize) / (1024.0 * 1024.0);
+
+    Core::Loggers::Logger::LogInfo<ProjectController>(std::format(
+        R"(========================================
+Asset packaging completed successfully
+========================================
+Default assets: {}
+Project assets: {}
+Total assets: {}
+Payload size: {} bytes
+Package size: {:.2f} MB
+Elapsed time: {:.3f} seconds
+Output: {}
+========================================)",
+        result.defaultAssetCount, result.projectAssetCount, result.defaultAssetCount + result.projectAssetCount, result.payloadSize, packageSizeMB, result.elapsedSeconds,
+        result.outputPath.string()));
 }
 
 void ProjectController::LoadDefaultResources()

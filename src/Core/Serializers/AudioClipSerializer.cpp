@@ -2,6 +2,7 @@
 
 #include <fstream>
 #include <nlohmann/json.hpp>
+#include <utility>
 
 #ifndef AUDIO_PROPERTY_RESOURCE_ID
 #define AUDIO_PROPERTY_RESOURCE_ID "resourceId"
@@ -42,4 +43,42 @@ AudioClip* AudioClipSerializer::Deserialize(std::ifstream& stream)
     clip->filePath = j[AUDIO_PROPERTY_FILE_PATH];
 
     return clip;
+}
+
+bool AudioClipSerializer::DeserializeDefinition(std::istream& stream, AudioClipDefinition& definition)
+{
+    if (!stream.good())
+        return false;
+
+    AudioClipDefinition result;
+
+    try
+    {
+        json j;
+
+        stream >> j;
+
+        if (!j.is_object())
+            return false;
+
+        j.at(AUDIO_PROPERTY_RESOURCE_ID).get_to(result.resourceId);
+        j.at(AUDIO_PROPERTY_NAME).get_to(result.name);
+        j.at(AUDIO_PROPERTY_FILE_PATH).get_to(result.filePath);
+    }
+    catch (const json::exception&)
+    {
+        return false;
+    }
+
+    if (stream.bad() || (stream.fail() && !stream.eof()))
+        return false;
+
+    if (result.resourceId.empty() || result.filePath.empty())
+    {
+        return false;
+    }
+
+    definition = std::move(result);
+
+    return true;
 }

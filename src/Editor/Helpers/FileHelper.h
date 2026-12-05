@@ -34,7 +34,8 @@ class FileHelper
     static std::vector<unsigned char> LoadFileIntoVector(const std::string& filename);
     static Result CreateFile(const std::string& directoryPath, const std::string& filename, const std::string& content);
     static bool IsExpectedExtension(const path& path, const std::vector<string>& extensionExpected);
-
+    static bool ReadBinaryFile(const std::filesystem::path& path, std::vector<uint8_t>& data);
+    static bool ReadTextFile(const std::filesystem::path& path, std::string& content);
    private:
    
 };

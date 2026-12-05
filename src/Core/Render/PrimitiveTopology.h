@@ -6,10 +6,10 @@
 namespace DreamEngine::Core::Render
 {
 
-enum class CORE_API PrimitiveTopology
+enum class CORE_API PrimitiveTopology : uint32_t
 {
-    Triangles,
-    Lines
+    Triangles = 0,
+    Lines = 1
 };
 }  // namespace DreamEngine::Core::Render
 #endif

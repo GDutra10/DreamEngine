@@ -60,10 +60,78 @@ json SceneDefinitionSerializer::Serialize(SceneDefinition& sceneDefinition)
 
     j["mainCameraEntityIdentifier"] = sceneDefinition.mainCameraEntityIdentifier;
 
+    j["entities"] = json::array();
+
     for (auto entity : sceneDefinition.entities)
         j["entities"].push_back(EntityDefinitionSerializer::Serialize(entity));
 
     return j;
+}
+
+SceneDefinition SceneDefinitionSerializer::Deserialize(const json& jsonScene)
+{
+    SceneDefinition sceneDefinition{};
+
+    const auto& background = jsonScene.at("background");
+
+    background.at(0).get_to(sceneDefinition.backgroundColor.red);
+    background.at(1).get_to(sceneDefinition.backgroundColor.green);
+    background.at(2).get_to(sceneDefinition.backgroundColor.blue);
+    background.at(3).get_to(sceneDefinition.backgroundColor.alpha);
+
+    if (jsonScene.contains("mainCameraEntityIdentifier"))
+    {
+        jsonScene.at("mainCameraEntityIdentifier").get_to(sceneDefinition.mainCameraEntityIdentifier);
+    }
+
+    const auto& globalLight = jsonScene.at("globalLight");
+    const auto& transform = globalLight.at("transform");
+    const auto& directionalLight = globalLight.at("directionalLight");
+
+    const auto& position = transform.at("position");
+    const auto& rotation = transform.at("rotation");
+    const auto& scale = transform.at("scale");
+
+    position.at(0).get_to(sceneDefinition.globalLight.transform.position.x);
+    position.at(1).get_to(sceneDefinition.globalLight.transform.position.y);
+    position.at(2).get_to(sceneDefinition.globalLight.transform.position.z);
+
+    rotation.at(0).get_to(sceneDefinition.globalLight.transform.rotation.x);
+    rotation.at(1).get_to(sceneDefinition.globalLight.transform.rotation.y);
+    rotation.at(2).get_to(sceneDefinition.globalLight.transform.rotation.z);
+
+    scale.at(0).get_to(sceneDefinition.globalLight.transform.scale.x);
+    scale.at(1).get_to(sceneDefinition.globalLight.transform.scale.y);
+    scale.at(2).get_to(sceneDefinition.globalLight.transform.scale.z);
+
+    directionalLight.at("influence").get_to(sceneDefinition.globalLight.directionalLight.influence);
+
+    const auto& specular = directionalLight.at("specular");
+    const auto& color = directionalLight.at("color");
+
+    specular.at(0).get_to(sceneDefinition.globalLight.directionalLight.specular.x);
+    specular.at(1).get_to(sceneDefinition.globalLight.directionalLight.specular.y);
+    specular.at(2).get_to(sceneDefinition.globalLight.directionalLight.specular.z);
+
+    color.at(0).get_to(sceneDefinition.globalLight.directionalLight.color.red);
+    color.at(1).get_to(sceneDefinition.globalLight.directionalLight.color.green);
+    color.at(2).get_to(sceneDefinition.globalLight.directionalLight.color.blue);
+    color.at(3).get_to(sceneDefinition.globalLight.directionalLight.color.alpha);
+
+    if (!jsonScene.contains("entities"))
+        return sceneDefinition;
+
+    const auto& entities = jsonScene.at("entities");
+
+    if (!entities.is_array())
+        throw json::type_error::create(302, "Scene entities must be an array", &entities);
+
+    sceneDefinition.entities.reserve(entities.size());
+
+    for (const auto& jsonEntity : entities)
+        sceneDefinition.entities.push_back(EntityDefinitionSerializer::Deserialize(jsonEntity));
+
+    return sceneDefinition;
 }
 
 SceneDefinition SceneDefinitionSerializer::Deserialize(std::ifstream& stream)
@@ -71,49 +139,5 @@ SceneDefinition SceneDefinitionSerializer::Deserialize(std::ifstream& stream)
     json j;
     stream >> j;
 
-    SceneDefinition* sceneDefinition = new SceneDefinition();
-    sceneDefinition->entities = {};
-    
-    j["background"][0].get_to(sceneDefinition->backgroundColor.red);
-    j["background"][1].get_to(sceneDefinition->backgroundColor.green);
-    j["background"][2].get_to(sceneDefinition->backgroundColor.blue);
-    j["background"][3].get_to(sceneDefinition->backgroundColor.alpha);
-
-    if (j.find("mainCameraEntityIdentifier") != j.end())
-        j["mainCameraEntityIdentifier"].get_to(sceneDefinition->mainCameraEntityIdentifier);  
-
-    j["globalLight"]["transform"]["position"][0].get_to(sceneDefinition->globalLight.transform.position.x);
-    j["globalLight"]["transform"]["position"][1].get_to(sceneDefinition->globalLight.transform.position.y);
-    j["globalLight"]["transform"]["position"][2].get_to(sceneDefinition->globalLight.transform.position.z);
-    j["globalLight"]["transform"]["rotation"][0].get_to(sceneDefinition->globalLight.transform.rotation.x);
-    j["globalLight"]["transform"]["rotation"][1].get_to(sceneDefinition->globalLight.transform.rotation.y);
-    j["globalLight"]["transform"]["rotation"][2].get_to(sceneDefinition->globalLight.transform.rotation.z);
-    j["globalLight"]["transform"]["scale"][0].get_to(sceneDefinition->globalLight.transform.scale.x);
-    j["globalLight"]["transform"]["scale"][1].get_to(sceneDefinition->globalLight.transform.scale.y);
-    j["globalLight"]["transform"]["scale"][2].get_to(sceneDefinition->globalLight.transform.scale.z);
-
-    j["globalLight"]["directionalLight"]["influence"].get_to(sceneDefinition->globalLight.directionalLight.influence);
-    j["globalLight"]["directionalLight"]["specular"][0].get_to(sceneDefinition->globalLight.directionalLight.specular.x);
-    j["globalLight"]["directionalLight"]["specular"][1].get_to(sceneDefinition->globalLight.directionalLight.specular.y);
-    j["globalLight"]["directionalLight"]["specular"][2].get_to(sceneDefinition->globalLight.directionalLight.specular.z);
-    j["globalLight"]["directionalLight"]["color"][0].get_to(sceneDefinition->globalLight.directionalLight.color.red);
-    j["globalLight"]["directionalLight"]["color"][1].get_to(sceneDefinition->globalLight.directionalLight.color.green);
-    j["globalLight"]["directionalLight"]["color"][2].get_to(sceneDefinition->globalLight.directionalLight.color.blue);
-    j["globalLight"]["directionalLight"]["color"][3].get_to(sceneDefinition->globalLight.directionalLight.color.alpha);
-
-    if (auto it = j.find("entities"); it == j.end())
-        return *sceneDefinition;
-
-    json& entities = j["entities"];
-
-    if (!entities.is_array())
-        return *sceneDefinition;
-
-    for (const auto& jsonEntity : entities)
-    {
-        auto entity = EntityDefinitionSerializer::Deserialize(jsonEntity);
-        sceneDefinition->entities.push_back(entity);
-    }
-
-    return *sceneDefinition;
+    return Deserialize(j);
 }
