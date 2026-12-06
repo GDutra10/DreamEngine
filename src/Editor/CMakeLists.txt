@@ -16,6 +16,16 @@ add_executable(Editor
     DebugRenderer.h
     DebugRenderer.cpp
 
+    "AssetManagement/EditorAssetRegistryEntry.h"
+    "AssetManagement/EditorAssetRegistry.h"
+    "AssetManagement/EditorAssetRegistry.cpp"
+    "AssetManagement/Definitions/TextureDefinition.h"
+    "AssetManagement/Definitions/MeshDefinition.h"
+    "AssetManagement/Definitions/ModelDefinition.h"
+    "AssetManagement/Definitions/ModelMetadata.h"
+    "AssetManagement/ProjectAssetScanner.h"
+    "AssetManagement/ProjectAssetScanner.cpp"
+
     Controllers/CameraEditorController.h
     Controllers/CameraEditorController.cpp
     Controllers/EntityController.h
@@ -55,6 +65,17 @@ add_executable(Editor
     Models/FileIcon.h
     Models/FileDialogConfig.h
     
+    "Packaging/PackagedAsset.h"
+    "Packaging/DefaultAssetCollector.h"
+    "Packaging/DefaultAssetCollector.cpp"
+    "Packaging/ProjectAssetExtractor.h"
+    "Packaging/ProjectAssetExtractor.cpp"
+    "Packaging/AssetDependencyValidator.h"
+    "Packaging/AssetDependencyValidator.cpp"
+    "Packaging/ProjectPackagingResult.h"
+    "Packaging/ProjectPackager.h" 
+    "Packaging/ProjectPackager.cpp"
+
     Serializers/ProjectConfigurationSerializer.h
     Serializers/ProjectConfigurationSerializer.cpp
     Serializers/ModelSerializer.h
@@ -131,7 +152,8 @@ add_executable(Editor
     Vendors/imgui/imgui_impl_opengl3_loader.h
     Vendors/imgui/imgui_impl_glfw.cpp
     Vendors/imgui/imgui_impl_glfw.h
-    Vendors/ImGuiColorTextEdit/TextEditor.cpp)
+    Vendors/ImGuiColorTextEdit/TextEditor.cpp 
+    )
 
 # Link dependencies
 target_link_libraries(Editor PRIVATE

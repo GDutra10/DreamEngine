@@ -3,15 +3,17 @@
 
 #include "CoreExport.h"
 
+#include <cstdint>
+
 namespace DreamEngine::Core::Render
 {
 
-enum CORE_API TextureType
+enum CORE_API TextureType : uint32_t
 {
-   Diffuse,
-   Specular,
-   Normal,
-   Height
+   Diffuse = 0,
+   Specular = 1,
+   Normal = 2,
+   Height = 3
 };
 }  // namespace DreamEngine::Core::Render
 #endif

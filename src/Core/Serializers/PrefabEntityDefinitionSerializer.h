@@ -18,7 +18,6 @@ class CORE_API PrefabEntityDefinitionSerializer
    public:
     static json Serialize(PrefabEntityDefinition& prefabDefinition);
     static PrefabEntityDefinition Deserialize(std::ifstream& stream);
-   private:
     static PrefabEntityDefinition Deserialize(const json& jsonPrefab);
 };
 }  // namespace DreamEngine::Core::Serializers

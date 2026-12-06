@@ -18,6 +18,7 @@ class ProjectController
     ResultWithData<ProjectConfiguration> CreateProjectConfiguration(std::filesystem::path selectedPath, std::string projectName);
     void LoadProjectConfiguration();
     void LoadProjectConfiguration(ProjectConfiguration& projectConfiguration);
+    void GenerateAssetPackage();
    private:
     EditorContext& m_editorContext;
     ResourceController& m_resourceController;

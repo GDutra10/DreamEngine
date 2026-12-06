@@ -130,3 +130,46 @@ bool FileHelper::IsExpectedExtension(const path& path, const std::vector<std::st
     
     return false;
 }
+
+bool FileHelper::ReadBinaryFile(const std::filesystem::path& path, std::vector<uint8_t>& data)
+{
+    std::ifstream stream(path, std::ios::binary);
+
+    if (!stream.is_open())
+        return false;
+
+    std::vector<uint8_t> result;
+
+    char buffer[8192];
+
+    while (stream.read(buffer, sizeof(buffer)) || stream.gcount() > 0)
+    {
+        const auto* begin = reinterpret_cast<const uint8_t*>(buffer);
+
+        result.insert(result.end(), begin, begin + stream.gcount());
+    }
+
+    if (stream.bad() || !stream.eof())
+        return false;
+
+    if (result.empty())
+        return false;
+
+    data = std::move(result);
+
+    return true;
+}
+
+bool FileHelper::ReadTextFile(const std::filesystem::path& path, std::string& content)
+{
+    std::vector<uint8_t> data;
+
+    if (!ReadBinaryFile(path, data))
+        return false;
+
+    std::string result(reinterpret_cast<const char*>(data.data()), data.size());
+
+    content = std::move(result);
+
+    return true;
+}

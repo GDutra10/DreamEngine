@@ -33,6 +33,37 @@ add_library (Core SHARED
 	"Audio/Backends/MiniaudioBackend.h"
 	"Audio/Backends/MiniaudioBackend.cpp"
 
+	"Assets/Audio/AudioAssetData.h"
+	"Assets/Audio/AudioAssetSerializer.h"
+	"Assets/Audio/AudioAssetSerializer.cpp"
+	"Assets/UI/UiAssetData.h"
+	"Assets/UI/UiAssetSerializer.h"
+	"Assets/UI/UiAssetSerializer.cpp"
+	"Assets/Shaders/ShaderAssetData.h"
+	"Assets/Shaders/ShaderAssetSerializer.h"
+	"Assets/Shaders/ShaderAssetSerializer.cpp"
+	"Assets/Textures/TextureAssetData.h"
+	"Assets/Textures/TextureAssetSerializer.h"
+	"Assets/Textures/TextureAssetSerializer.cpp"
+	"Assets/Materials/MaterialAssetData.h"
+	"Assets/Materials/MaterialAssetSerializer.h"
+	"Assets/Materials/MaterialAssetSerializer.cpp"
+	"Assets/Meshes/MeshAssetData.h"
+	"Assets/Meshes/MeshAssetSerializer.h"
+	"Assets/Meshes/MeshAssetSerializer.cpp"
+	"Assets/Prefabs/PrefabAssetData.h"
+	"Assets/Prefabs/PrefabAssetSerializer.h"
+	"Assets/Prefabs/PrefabAssetSerializer.cpp"
+	"Assets/Scenes/SceneAssetData.h"
+	"Assets/Scenes/SceneAssetSerializer.h"
+	"Assets/Scenes/SceneAssetSerializer.cpp"
+	"Assets/Fonts/FontAssetData.h"
+	"Assets/Fonts/FontAssetSerializer.h"
+	"Assets/Fonts/FontAssetSerializer.cpp"
+	"AssetManagement/IAssetRegistry.h"
+	"AssetManagement/EntityDependencyCollector.h"
+	"AssetManagement/EntityDependencyCollector.cpp"
+
 	"ECS/Entity.h"
 	"ECS/Entity.cpp"
 	"ECS/EntityManager.h"
@@ -81,6 +112,8 @@ add_library (Core SHARED
     "GameSystem/Definitions/Components/ParentComponentDefinition.h"
     "GameSystem/Definitions/Components/ScriptComponentDefinition.h"
     "GameSystem/Definitions/Components/UiComponentDefinition.h"
+	"GameSystem/Definitions/Resources/MaterialDefinition.h"
+	"GameSystem/Definitions/Resources/AudioClipDefinition.h"
 
 	"Helpers/DateHelper.h"
 	"Helpers/DateHelper.cpp"
@@ -91,6 +124,32 @@ add_library (Core SHARED
 
 	"IO/File.h"
 	"IO/File.cpp"
+	"IO/BinaryWriter.h"
+	"IO/BinaryWriter.cpp"
+	"IO/BinaryReader.h"
+	"IO/BinaryReader.cpp"
+
+	"IO/Packaging/AssetType.h"
+	"IO/Packaging/AssetPackEntry.h"
+	"IO/Packaging/AssetPackHeader.h"
+	"IO/Packaging/ResourceKey.h"
+	"IO/Packaging/AssetPackWriter.h"
+	"IO/Packaging/AssetPackWriter.cpp"
+	"IO/Packaging/ResourceKeyHash.h"
+	"IO/Packaging/AssetPackReader.h"
+	"IO/Packaging/AssetPackReader.cpp"
+
+	"IO/Streams/IBinaryOutput.h"
+	"IO/Streams/IBinaryInput.h"
+	"IO/Streams/FileBinaryOutput.h"
+	"IO/Streams/FileBinaryOutput.cpp"
+	"IO/Streams/FileBinaryInput.h"
+	"IO/Streams/FileBinaryInput.cpp"
+	"IO/Streams/MemoryBinaryOutput.h"
+	"IO/Streams/MemoryBinaryOutput.cpp"
+	"IO/Streams/MemoryBinaryInput.h"
+	"IO/Streams/MemoryBinaryInput.cpp"
+
 	"Inputs/Input.h" 
 	"Inputs/Input.cpp" 
 	"Inputs/Key.h" 
@@ -114,6 +173,7 @@ add_library (Core SHARED
 	"Physics/CollisionEventType.h"
 	"Physics/CollisionPair.h"
 	"Physics/PhysicsCollider.h"
+	"Render/MeshGeometry.h"
 
 	"Render/RenderAPI.cpp" 
 	"Render/Vertex.h"
@@ -212,7 +272,7 @@ add_library (Core SHARED
 	"UI/RmlUI/RmlClickListener.h"
 
 	"WindowConfiguration.h"
- )
+	)
 
 	
 set_target_properties(Core PROPERTIES
