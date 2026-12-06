@@ -51,6 +51,7 @@ EditorScene::EditorScene(
       , m_resourceManagerWindow(ResourceManagerWindow("Resource Manager", m_editorContext))
       , m_materialWindow(MaterialWindow("Material", m_editorContext, m_resourceController))
       , m_openProjectModal(OpenProjectModal("Open Project", m_editorContext, m_projectController))
+      , m_gameExportModal(GameExportModal("Export Game", m_editorContext, m_projectController))
       , m_textEditorWindow(TextEditorWindow("Text Editor", m_editorContext, m_resourceController)) 
 { }
 
@@ -216,6 +217,7 @@ void EditorScene::DrawMenuBar()
 
     // Create a menu bar
     bool mustOpenProjectModal = false;
+    bool mustOpenGameExportModal = false;
     const float titleBarHeight = 30.0f;
     GLFWwindow* window = Core::Application::Instance().GetWindow();
 
@@ -311,12 +313,20 @@ void EditorScene::DrawMenuBar()
             }
             ImGui::EndMenu();
         }
-        if (ImGui::BeginMenu("Build"))
+        if (ImGui::BeginMenu("Build", projectConfiguration.isLoaded))
         {
             if (ImGui::MenuItem("Generate Asset Package"))
             {
                 m_projectController.GenerateAssetPackage();
             }
+
+            ImGui::Separator();
+
+            if (ImGui::MenuItem("Export Game..."))
+            {
+                mustOpenGameExportModal = true;
+            }
+
             ImGui::EndMenu();
         }
 
@@ -402,8 +412,12 @@ void EditorScene::DrawMenuBar()
     if (mustOpenProjectModal)
         m_openProjectModal.Open();
 
+    if (mustOpenGameExportModal)
+        m_gameExportModal.Open();
+
     // modals
     m_openProjectModal.Draw();
+    m_gameExportModal.Draw();   
 }
 
 void EditorScene::DrawTopBar()

@@ -611,23 +611,20 @@ void ResourceController::AddScripts(const std::vector<ScriptInfo>& scriptInfos)
 
     Logger::LogTrace<ResourceController>("Adding new Scripts");
 
-    // add if not exists
-    for (auto scriptInfo : scriptInfos)
+    // Add if not exists
+    for (const auto& scriptInfo : scriptInfos)
     {
-        // check if exists in the ResourceManager
         auto it = ranges::find_if(scripts, [&scriptInfo](const pair<const string, Script*>& pair)
-        {
-            return scriptInfo.AssemblyName == pair.second->GetAssemblyName() &&
-                scriptInfo.Name == pair.second->GetClassName();
+        { 
+                return scriptInfo.AssemblyName == pair.second->GetAssemblyName() && 
+                    scriptInfo.Name == pair.second->GetClassName(); 
         });
 
-        // if not, create a new Script object and add to the ResourceManager
         if (it == scripts.end())
         {
-            string nameStr = string(scriptInfo.Name);
+            std::string nameStr = scriptInfo.Name;
             size_t dotPos = nameStr.find('.');
             nameStr = (dotPos != std::string::npos) ? nameStr.substr(dotPos + 1) : nameStr;
-
             Script* newScript = new Script(scriptInfo.Name, scriptInfo.AssemblyName);
             newScript->name = nameStr;
             ResourceManager::Instance().AddScript(scriptInfo.Name, newScript);
@@ -638,18 +635,15 @@ void ResourceController::AddScripts(const std::vector<ScriptInfo>& scriptInfos)
 
     Logger::LogTrace<ResourceController>("Removing remaining Scripts that not exists anymore");
 
-    // remove if not exits
-    for (auto [id, pScript] : scripts)
+    // Remove if not exists
+    for (const auto& [id, pScript] : scripts)
     {
-        // check if exists in the ResourceManager
-        auto it = ranges::find_if(scriptInfos, [&pScript](const ScriptInfo scriptInfo)
-        {
-            return
-                scriptInfo.AssemblyName == pScript->GetAssemblyName() &&
-                scriptInfo.Name == pScript->GetClassName();
+        auto it = ranges::find_if(scriptInfos, [&pScript](const ScriptInfo& scriptInfo) 
+        { 
+            return scriptInfo.AssemblyName == pScript->GetAssemblyName() &&
+                scriptInfo.Name == pScript->GetClassName(); 
         });
 
-        // if not, add to the list to remove later
         if (it == scriptInfos.end())
         {
             scriptToRemove.push_back(pScript);

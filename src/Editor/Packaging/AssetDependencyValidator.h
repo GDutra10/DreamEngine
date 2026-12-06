@@ -18,7 +18,10 @@ using namespace DreamEngine::Core::AssetManagement;
 class AssetDependencyValidator final
 {
    public:
-    bool Initialize(const IAssetRegistry& registry, const std::vector<PackagedAsset>& defaultAssets);
+    bool Initialize(
+        const IAssetRegistry& registry,
+        const std::vector<PackagedAsset>& defaultAssets,
+        const std::vector<PackagedAsset>& generatedAssets = {});
 
     bool Validate(const PackagedAsset& asset);
 
@@ -36,6 +39,12 @@ class AssetDependencyValidator final
     bool Fail(const std::string& message);
 
     static std::string Describe(const ResourceKey& key);
+
+    bool RegisterAsset(
+        std::unordered_set<ResourceKey,
+        ResourceKeyHash>& availableAssets,
+        const ResourceKey& key,
+        const char* category);
 };
 
 }  // namespace DreamEngine::Editor::Packaging

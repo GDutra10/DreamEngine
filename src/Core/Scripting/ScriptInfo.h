@@ -1,14 +1,19 @@
 #ifndef CORE_SCRIPTING_SCRIPT_INFO_H_
 #define CORE_SCRIPTING_SCRIPT_INFO_H_
 
+#include <string>
+
 #include "CoreExport.h"
 
 namespace DreamEngine::Core::Scripting
 {
+
 struct CORE_API ScriptInfo
 {
-    char* AssemblyName;
-    char* Name;
+    std::string AssemblyName;
+    std::string Name;
 };
-}  // namespace DreamEngine::Core::Scripts
+
+}  // namespace DreamEngine::Core::Scripting
+
 #endif

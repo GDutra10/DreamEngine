@@ -21,6 +21,16 @@ Game::Game(const int width, const int height, const std::string& path, std::map<
 
 bool Game::ChangeActiveScene()
 {
+    if (m_scenes.empty())
+    {
+        Logger::LogError<Game>("Cannot initialize game without registered scenes");
+
+        return false;
+    }
+
+    if (!m_startupSceneId.empty())
+        return ChangeActiveScene(m_startupSceneId);
+
     return ChangeActiveScene(m_scenes.begin()->first);
 }
 
@@ -40,4 +50,18 @@ bool Game::ChangeActiveScene(const std::string& sceneName)
     Logger::LogWarning<Game>("Scene '" + sceneName + "' not found");
     
     return false;
+}
+
+bool Game::SetStartupScene(const std::string& sceneId)
+{
+    if (!m_scenes.contains(sceneId))
+    {
+        Logger::LogWarning<Game>("Startup scene '" + sceneId + "' not found");
+
+        return false;
+    }
+
+    m_startupSceneId = sceneId;
+
+    return true;
 }

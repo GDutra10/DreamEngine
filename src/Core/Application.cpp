@@ -25,7 +25,7 @@ Application& Application::Instance()
     return application;
 }
 
-void Application::Run(Game* game, ApplicationOptions& options)
+bool Application::Run(Game* game, ApplicationOptions& options)
 {
     try
     {
@@ -43,7 +43,32 @@ void Application::Run(Game* game, ApplicationOptions& options)
             throw std::exception("Failed to initialized GLAD");
 
         if (game->hasScriptEngine)
-            m_scriptEngine = new ScriptEngine();
+        {
+            Logger::LogDebug<Application>("Initializing scripting subsystem");
+
+            m_scriptEngine = new ScriptEngine(options.scriptEngineOptions);
+
+            if (!m_scriptEngine->Initialize())
+            {
+                delete m_scriptEngine;
+                m_scriptEngine = nullptr;
+
+                throw std::runtime_error("Failed to initialize scripting subsystem");
+            }
+
+            const auto& initialAssemblyPath = options.scriptEngineOptions.initialAssemblyPath;
+
+            if (!initialAssemblyPath.empty())
+            {
+                if (!m_scriptEngine->LoadAssembly(initialAssemblyPath.string()))
+                {
+                    delete m_scriptEngine;
+                    m_scriptEngine = nullptr;
+
+                    throw std::runtime_error("Could not load initial gameplay assembly: " + initialAssemblyPath.string());
+                }
+            }
+        }
 
         m_game = game;
         m_renderPipeline->Initialize(m_renderAPI, m_window, options.windowConfiguration.width, options.windowConfiguration.height, options.defaultRenderMask);
@@ -54,7 +79,12 @@ void Application::Run(Game* game, ApplicationOptions& options)
         while (true)
         {
             if (m_game->GetActiveScene() == nullptr)
-                m_game->ChangeActiveScene();
+            {
+                if (!m_game->ChangeActiveScene())
+                {
+                    throw std::runtime_error("Could not initialize startup scene");
+                }
+            }
 
             if (glfwWindowShouldClose(m_window))
                 break;
@@ -105,12 +135,16 @@ void Application::Run(Game* game, ApplicationOptions& options)
 
         UiManager::Shutdown();
         glfwTerminate();
+
+        return true;
     }
     catch (const std::exception& e)
     {
         std::string exception = e.what();
         Logger::LogError<Application>("Exception: " + exception);
         glfwTerminate();
+
+        return false;
     }
 }
 
@@ -151,11 +185,13 @@ void Application::SetRenderAPI(const RenderType renderType)
 
 void Application::GLFWInit()
 {
-    glfwInit();
+    if (glfwInit() != GLFW_TRUE)
+        throw std::runtime_error("Failed to initialize GLFW");
+
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, true);  // Debug context
+    glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, true);
 
 #ifdef __APPLE__
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);

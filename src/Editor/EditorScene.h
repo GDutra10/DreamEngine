@@ -12,6 +12,7 @@
 #include "Models/ProjectConfiguration.h"
 #include "Models/EditorConfiguration.h"
 #include "UI/Modals/OpenProjectModal.h"
+#include "UI/Modals/GameExportModal.h"
 #include "UI/Windows/GameWindow.h"
 #include "UI/Windows/HierarchyWindow.h"
 #include "UI/Windows/LoggerWindow.h"
@@ -82,6 +83,7 @@ public:
     ResourceManagerWindow m_resourceManagerWindow;
     MaterialWindow m_materialWindow;
     OpenProjectModal m_openProjectModal;
+    GameExportModal m_gameExportModal;
     TextEditorWindow m_textEditorWindow;
     
     // Methods

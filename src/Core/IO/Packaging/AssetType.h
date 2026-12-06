@@ -16,7 +16,8 @@ enum class CORE_API AssetType : uint32_t
    Font = 6,
    UI = 7,
    Prefab = 8,
-   Scene = 9
+   Scene = 9,
+   GameConfiguration = 10
 };
 }  // namespace DreamEngine::Core::IO
 #endif

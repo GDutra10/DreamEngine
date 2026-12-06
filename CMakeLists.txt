@@ -55,6 +55,7 @@ add_subdirectory(src/Core)
 add_subdirectory(src/Profiling)
 add_subdirectory(src/Editor)
 add_subdirectory(src/Games/NativeGame)
+add_subdirectory(src/Games/GameLauncher)
 #add_subdirectory(src/Vendors/glfw)
 
 # ---- C#/.NET Core integration ----
@@ -116,3 +117,35 @@ add_subdirectory(${RMLUI_DIR})
 # ---- Tests ----
 #add_subdirectory(tests/CoreTests)
 #add_subdirectory(tests/ProfilingTests)
+
+# ---- Game distribution template ----
+if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+    set(DREAMENGINE_TEMPLATE_SYNC_DIRECTORY "" CACHE PATH "Additional output directory for the distribution template")
+    add_custom_target(PrepareDistributionTemplate
+        COMMAND "${CMAKE_COMMAND}"
+            "-DBUILD_CONFIGURATION=$<CONFIG>"
+            "-DOUTPUT_DIRECTORY=$<TARGET_FILE_DIR:GameLauncher>"
+            "-DGAME_LAUNCHER_FILE=$<TARGET_FILE:GameLauncher>"
+            "-DCORE_FILE=$<TARGET_FILE:Core>"
+            "-DGLFW_FILE=$<TARGET_FILE:glfw>"
+            "-DASSIMP_FILE=$<TARGET_FILE:assimp>"
+            "-DMANAGED_FRAMEWORK_FILE=${CMAKE_BINARY_DIR}/bin/Managed/DreamEngine.dll"
+            "-DDOTNET_RUNTIME_DIRECTORY=${CMAKE_BINARY_DIR}/bin/Runtime/DotNet"
+            "-DSYNC_OUTPUT_DIRECTORY=${DREAMENGINE_TEMPLATE_SYNC_DIRECTORY}"
+            -P "${CMAKE_SOURCE_DIR}/scripts/PrepareDistributionTemplate.cmake"
+
+        COMMENT "Preparing DreamEngine Windows-x64 distribution template"
+
+        VERBATIM
+        USES_TERMINAL
+    )
+
+    add_dependencies(PrepareDistributionTemplate
+        GameLauncher
+        Core
+        glfw
+        assimp
+        CSharpCore
+        PrepareDotNetRuntime
+    )
+endif()

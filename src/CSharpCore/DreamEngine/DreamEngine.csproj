@@ -1,31 +1,31 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <BaseOutputPath></BaseOutputPath>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Platforms>AnyCPU;x64</Platforms>
-  </PropertyGroup>
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<OutputType>Library</OutputType>
 
-	<PropertyGroup Condition="'$(Configuration)'=='Debug'">
-		<!-- where the compiled EXE/DLL goes -->
-		<OutputPath>$(MSBuildProjectDirectory)/../../../out/build/x64-debug/bin/</OutputPath>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 
-		<!-- optional: keep obj files together too -->
-		<IntermediateOutputPath>$(MSBuildProjectDirectory)/../../../out/build/obj/Debug/</IntermediateOutputPath>
+		<Platforms>x64</Platforms>
+		<PlatformTarget>x64</PlatformTarget>
 
-		<!-- optional: avoid .../net9.0 and .../win-x64 suffixes -->
 		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
 		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
 	</PropertyGroup>
 
-	<PropertyGroup Condition="'$(Configuration)'=='Release'">
-		<OutputPath>$(MSBuildProjectDirectory)/../../../out/build/x64-release/bin/</OutputPath>
-		<IntermediateOutputPath>$(MSBuildProjectDirectory)/../../../out/build/obj/Release/</IntermediateOutputPath>
-		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-		<AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+	<PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+		<EngineBuildDirectory>$(MSBuildProjectDirectory)/../../../out/build/x64-debug</EngineBuildDirectory>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(Configuration)' == 'Release'">
+		<EngineBuildDirectory>$(MSBuildProjectDirectory)/../../../out/build/x64-release</EngineBuildDirectory>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(EngineBuildDirectory)' != ''">
+		<OutputPath>$(EngineBuildDirectory)/bin/Managed/</OutputPath>
+		<IntermediateOutputPath>$(EngineBuildDirectory)/obj/$(MSBuildProjectName)/</IntermediateOutputPath>
 	</PropertyGroup>
 
 </Project>

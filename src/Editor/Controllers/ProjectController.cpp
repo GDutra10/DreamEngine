@@ -2,31 +2,36 @@
 
 #include <fstream>
 #include <format>
+#include <exception>
 
 #include "Application.h"
 #include "DotNetCliController.h"
 #include "EngineDefine.h"
 #include "Loggers/Logger.h"
+#include "GameSystem/GameConfiguration.h"
 
 #include "../EditorDefine.h"
 #include "../Helpers/FileHelper.h"
 #include "../Serializers/ProjectConfigurationSerializer.h"
 #include "../Packaging/ProjectPackager.h"
 #include "../Helpers/FileHelper.h"
+#include "../Shipment/GameExporter.h"
 
 #include "../Vendors/assimp/contrib/pugixml/src/pugixml.hpp"
 #include "IO/File.h"
 #include "Render/Factories/MeshFactory.h"
 #include "Resources/ResourceManager.h"
+#include "Platform/Platform.h"
 
 #include "../Vendors/stb_image.h"
 
+using namespace DreamEngine::Core::Loggers;
 using namespace DreamEngine::Editor::Controllers;
 using namespace DreamEngine::Editor::Helpers;
 using namespace DreamEngine::Editor::Serializers;
 using namespace DreamEngine::Editor::Packaging;
 using namespace DreamEngine::Editor::Helpers;
-using namespace DreamEngine::Core::Loggers;
+using namespace DreamEngine::Editor::Shipment;
 
 ProjectController::ProjectController(EditorContext& editorContext, ResourceController& resourceController, ScriptController& scriptController) 
     : m_editorContext(editorContext)
@@ -101,7 +106,7 @@ ResultWithData<ProjectConfiguration> ProjectController::CreateProjectConfigurati
     projectConfiguration.csSolution = projectName + ".sln";
     projectConfiguration.csProjectPath = projectConfiguration.projectPath;
     projectConfiguration.csProjectDebugDll = projectName + ".dll";
-    projectConfiguration.csProjectDebugPath = projectConfiguration.projectPath + "\\bin\\Debug\\net9.0";
+    projectConfiguration.csProjectDebugPath = (std::filesystem::path(projectPath) / "bin" / "Debug" / EDITOR_DOTNET_TARGET_FRAMEWORK).string();
 
     std::ofstream file(projectConfiguration.projectPath + "\\" + projectConfiguration.projectName);
 
@@ -157,49 +162,57 @@ void ProjectController::LoadProjectConfiguration(ProjectConfiguration& projectCo
 
 void ProjectController::GenerateAssetPackage()
 {
-    auto& projectConfiguration = m_editorContext.GetProjectConfiguration();
+    const auto& projectConfiguration = m_editorContext.GetProjectConfiguration();
 
     if (!projectConfiguration.isLoaded)
     {
-        Core::Loggers::Logger::LogError<ProjectController>("No project is currently loaded");
+        Logger::LogError<ProjectController>("No project is currently loaded");
+
         return;
     }
 
-    const auto defaultAssetsPath = std::filesystem::current_path() / "Assets";
-
-    const auto outputPath = std::filesystem::path(projectConfiguration.projectPath) / "Build" / "Game.pak";
-
-    Core::Loggers::Logger::LogInfo<ProjectController>("Starting asset packaging...");
-    Core::Loggers::Logger::LogInfo<ProjectController>("Project: " + projectConfiguration.projectName);
-    Core::Loggers::Logger::LogInfo<ProjectController>("Default assets: " + defaultAssetsPath.string());
-    Core::Loggers::Logger::LogInfo<ProjectController>("Output: " + outputPath.string());
-
-    ProjectPackager packager;
-
-    const auto result = packager.Package(projectConfiguration, defaultAssetsPath, outputPath);
-
-    if (!result.success)
+    try
     {
-        Core::Loggers::Logger::LogError<ProjectController>("Asset packaging failed: " + result.error);
-        return;
+        const auto executableDirectory = Core::Platform::Platform::GetExecutableDirectory();
+
+        const auto defaultAssetsPath = executableDirectory / EDITOR_DEFAULT_ASSETS_DIRECTORY;
+
+        const auto outputPath = std::filesystem::path(projectConfiguration.projectPath) / "Build" / EDITOR_SHIPMENT_PACKAGE_FILENAME;
+
+        ProjectPackager packager;
+
+        packager.Package(projectConfiguration, defaultAssetsPath, outputPath, nullptr);
     }
+    catch (const std::exception& exception)
+    {
+        Logger::LogError<ProjectController>("Could not generate asset package: " + std::string(exception.what()));
+    }
+}
 
-    const double packageSizeMB = static_cast<double>(result.packageSize) / (1024.0 * 1024.0);
+GameExportResult ProjectController::ExportGame(const GameExportConfiguration& configuration)
+{
+    try
+    {
+        const auto& projectConfiguration = m_editorContext.GetProjectConfiguration();
 
-    Core::Loggers::Logger::LogInfo<ProjectController>(std::format(
-        R"(========================================
-Asset packaging completed successfully
-========================================
-Default assets: {}
-Project assets: {}
-Total assets: {}
-Payload size: {} bytes
-Package size: {:.2f} MB
-Elapsed time: {:.3f} seconds
-Output: {}
-========================================)",
-        result.defaultAssetCount, result.projectAssetCount, result.defaultAssetCount + result.projectAssetCount, result.payloadSize, packageSizeMB, result.elapsedSeconds,
-        result.outputPath.string()));
+        const auto executableDirectory = Core::Platform::Platform::GetExecutableDirectory();
+
+        const auto distributionTemplateDirectory = executableDirectory / EDITOR_SHIPMENT_TEMPLATES_DIRECTORY / EDITOR_SHIPMENT_WINDOWS_X64_TEMPLATE;
+
+        const auto defaultAssetsDirectory = executableDirectory / EDITOR_DEFAULT_ASSETS_DIRECTORY;
+
+        const GameExporter exporter(distributionTemplateDirectory, defaultAssetsDirectory);
+
+        return exporter.Export(projectConfiguration, configuration);
+    }
+    catch (const std::exception& exception)
+    {
+        GameExportResult result;
+
+        result.errorMessage = exception.what();
+
+        return result;
+    }
 }
 
 void ProjectController::LoadDefaultResources()
@@ -286,27 +299,109 @@ void ProjectController::LoadResourcesFromProject(const ProjectConfiguration& pro
 
 bool ProjectController::TryAddDreamEngineReferenceInCsproj(const std::string& projectPath, const std::string& projectName)
 {
-    std::string csprojPath = projectPath + "\\" + projectName + ".csproj";
-    std::string editorPath = FileHelper::GetExecutablePath().string();
-    pugi::xml_document doc;
-    pugi::xml_parse_result result = doc.load_file(csprojPath.c_str());
-    if (result)
+    const auto csprojPath = std::filesystem::path(projectPath) / (projectName + ".csproj");
+    const auto executableDirectory = Core::Platform::Platform::GetExecutableDirectory();
+    const auto frameworkPath = executableDirectory / "Managed" / "DreamEngine.dll";
+
+    if (!std::filesystem::is_regular_file(frameworkPath))
     {
-        pugi::xml_node projectNode = doc.child("Project");
+        Logger::LogError<ProjectController>("DreamEngine managed framework not found: " + frameworkPath.string());
 
-        if (projectNode)
-        {
-            pugi::xml_node itemGroup = projectNode.append_child("ItemGroup");
-            pugi::xml_node reference = itemGroup.append_child("Reference");
-            reference.append_attribute("Include") = "DreamEngine";
-            pugi::xml_node hintPath = reference.append_child("HintPath");
-            hintPath.text().set((editorPath + "\\DreamEngine.dll").c_str());
-
-            doc.save_file(csprojPath.c_str());
-
-            return true;
-        }
+        return false;
     }
 
-    return false;
+    pugi::xml_document doc;
+    const auto result = doc.load_file(csprojPath.string().c_str());
+
+    if (!result)
+    {
+        Logger::LogError<ProjectController>("Could not load C# project: " + csprojPath.string());
+
+        return false;
+    }
+
+    auto projectNode = doc.child("Project");
+
+    if (!projectNode)
+    {
+        Logger::LogError<ProjectController>("Invalid C# project: " + csprojPath.string());
+
+        return false;
+    }
+
+    // Configure the default managed framework path.
+    pugi::xml_node frameworkProperty;
+
+    for (auto propertyGroup : projectNode.children("PropertyGroup"))
+    {
+        if (propertyGroup.attribute("Condition"))
+            continue;
+
+        frameworkProperty = propertyGroup.child(EDITOR_DOTNET_FRAMEWORK_PATH_PROPERTY);
+
+        if (frameworkProperty)
+            break;
+    }
+
+    if (!frameworkProperty)
+    {
+        auto propertyGroup = projectNode.prepend_child("PropertyGroup");
+        frameworkProperty = propertyGroup.append_child(EDITOR_DOTNET_FRAMEWORK_PATH_PROPERTY);
+    }
+
+    auto condition = frameworkProperty.attribute("Condition");
+
+    if (!condition)
+        condition = frameworkProperty.append_attribute("Condition");
+
+    condition = "'$(" EDITOR_DOTNET_FRAMEWORK_PATH_PROPERTY ")' == ''";
+    frameworkProperty.text().set(frameworkPath.string().c_str());
+
+    // Find the existing DreamEngine reference.
+    pugi::xml_node reference;
+
+    for (auto itemGroup : projectNode.children("ItemGroup"))
+    {
+        for (auto existingReference : itemGroup.children("Reference"))
+        {
+            const std::string referenceName = existingReference.attribute("Include").as_string();
+
+            if (referenceName == "DreamEngine")
+            {
+                reference = existingReference;
+                break;
+            }
+        }
+
+        if (reference)
+            break;
+    }
+
+    if (!reference)
+    {
+        auto itemGroup = projectNode.append_child("ItemGroup");
+
+        reference = itemGroup.append_child("Reference");
+        reference.append_attribute("Include") = "DreamEngine";
+    }
+
+    // Replace existing HintPath entries.
+    while (reference.remove_child("HintPath"))
+    {
+    }
+
+    auto hintPath = reference.append_child("HintPath");
+
+    hintPath.text().set("$(" EDITOR_DOTNET_FRAMEWORK_PATH_PROPERTY ")");
+
+    if (!doc.save_file(csprojPath.string().c_str()))
+    {
+        Logger::LogError<ProjectController>("Could not save C# project: " + csprojPath.string());
+
+        return false;
+    }
+
+    Logger::LogInfo<ProjectController>("DreamEngine framework reference configured successfully");
+
+    return true;
 }

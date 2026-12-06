@@ -14,11 +14,13 @@
 #include "Loggers/EditorLogSink.h"
 #include "Models/EditorConfiguration.h"
 #include "Models/ProjectConfiguration.h"
+#include "Platform/Platform.h"
 
 
 using namespace std;
 using namespace DreamEngine::Core;
 using namespace DreamEngine::Core::Loggers;
+using namespace DreamEngine::Core::Platform;
 using namespace DreamEngine::Editor;
 using namespace DreamEngine::Editor::Models;
 using namespace DreamEngine::Editor::Loggers;
@@ -76,8 +78,14 @@ int main()
     options.windowConfiguration.title = "DreamEngine Editor - " + projectConfiguration.projectName;
     options.windowConfiguration.mode = WindowMode::Borderless;
 
-    // run application
-    Application::Instance().Run(gameEditor, options);
+    const auto executableDirectory = DreamEngine::Core::Platform::Platform::GetExecutableDirectory();
+    auto& scriptEngineOptions = options.scriptEngineOptions;
 
-	return 0;
+    scriptEngineOptions.runtimePath = executableDirectory / "Runtime" / "DotNet";
+    scriptEngineOptions.managedDirectory = executableDirectory / "Managed";
+
+    // run application
+    return Application::Instance().Run(gameEditor, options)
+        ? EXIT_SUCCESS
+        : EXIT_FAILURE;
 }
