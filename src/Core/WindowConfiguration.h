@@ -7,11 +7,11 @@
 namespace DreamEngine::Core
 {
 
-enum class CORE_API WindowMode
+enum class CORE_API WindowMode : std::uint32_t
 {
-    Windowed,
-    Borderless,
-    Fullscreen
+    Windowed = 0,
+    Borderless = 1,
+    Fullscreen = 2
 };
 
 struct CORE_API WindowConfiguration

@@ -4,8 +4,10 @@
 #include <iostream>
 #include <regex>
 #include <vector>
+#include <format>
 
 #include "../Loggers/Logger.h"
+#include "Platform/Platform.h"
 
 #ifndef SCRIPT_ENGINE_ASSEMBLY_NAME
 #define SCRIPT_ENGINE_ASSEMBLY_NAME "DreamEngine"
@@ -14,6 +16,17 @@
 #ifndef SCRIPT_ENGINE_SCRIPT_MANAGER_NAME
 #define SCRIPT_ENGINE_SCRIPT_MANAGER_NAME "DreamEngine.Managers.ScriptManager"
 #endif
+
+namespace
+{
+
+struct ScriptInfoInterop
+{
+    const char* AssemblyName;
+    const char* Name;
+};
+
+}  // namespace
 
 using namespace DreamEngine::Core::Scripting;
 using namespace DreamEngine::Core::Loggers;
@@ -34,114 +47,144 @@ processCollisionEventDelegate ScriptEngine::m_spProcessCollisionEventDelegate = 
 assemblyInitializeDelegate ScriptEngine::m_spAssemblyInitializeDelegate = nullptr;
 assembliesUnloadDelegate ScriptEngine::m_spAssembliesUnloadDelegate = nullptr;
 
-ScriptEngine::ScriptEngine()
-{
-    Initialize();
-}
+ScriptEngine::ScriptEngine(const ScriptEngineOptions& options) : m_options(options) {}
 
-ScriptEngine::~ScriptEngine() = default;
+ScriptEngine::~ScriptEngine()
+{
+    Shutdown();
+}
 
 bool ScriptEngine::Initialize()
 {
-    m_coreClrPath = FindCoreCLRPath();
+    if (m_isInitialized)
+        return true;
 
-    if (!LoadCoreCLR(m_coreClrPath))
+    if (m_initializationAttempted)
+    {
+        Logger::LogError<ScriptEngine>("ScriptEngine initialization cannot be repeated");
+
         return false;
+    }
+
+    Logger::LogTrace<ScriptEngine>("Start");
+
+    if (!ValidateOptions())
+        return false;
+
+    m_initializationAttempted = true;
+
+    Logger::LogDebug<ScriptEngine>("Runtime directory: " + m_options.runtimePath.string());
+    Logger::LogDebug<ScriptEngine>("Managed directory: " + m_options.managedDirectory.string());
+
+    if (!LoadCoreCLR())
+    {
+        Shutdown();
+        return false;
+    }
 
     if (!InitCoreCLR())
+    {
+        Shutdown();
         return false;
+    }
 
-    return CreateCoreCLRDelegates();
+    if (!CreateCoreCLRDelegates())
+    {
+        Shutdown();
+        return false;
+    }
+
+    m_isInitialized = true;
+
+    Logger::LogInfo<ScriptEngine>("ScriptEngine initialized successfully");
+
+    return true;
 }
 
-std::string ScriptEngine::FindCoreCLRPath()
+bool ScriptEngine::LoadAssembly(const std::string& assemblyPath)
 {
-    // 1. Check environment variable
-    const char* envPath = std::getenv("CORECLR_PATH");
+    Logger::LogTrace<ScriptEngine>("Start");
 
-    if (envPath && std::filesystem::exists(envPath))
+    if (!IsRunning() || m_spAssemblyInitializeDelegate == nullptr)
     {
-        std::string envPathStr = std::string(envPath);
-        Logger::LogTrace<ScriptEngine>("Using CORECLR_PATH from environment: " + envPathStr);
-        return envPathStr;
+        Logger::LogError<ScriptEngine>("Script Engine is not running!");
+
+        return false;
     }
 
-#ifdef _WIN32
-    std::string basePath = "C:/Program Files/dotnet/shared/Microsoft.NETCore.App/";
-#else
-    std::string basePath = "/usr/share/dotnet/shared/Microsoft.NETCore.App/";
-#endif
-
-    if (!std::filesystem::exists(basePath))
-        throw std::runtime_error("Can't find CoreCLR base directory!");
-
-    if (std::filesystem::exists(basePath))
+    if (m_isAssemblyLoaded)
     {
-        std::string latest;
-        for (auto& entry : std::filesystem::directory_iterator(basePath))
-        {
-            if (entry.is_directory())
-            {
-                latest = entry.path().string();  // Just pick the last for now
-            }
-        }
-        if (!latest.empty())
-        {
-            Logger::LogTrace<ScriptEngine>("Using latest detected CoreCLR version: " + latest);
-            return NormalizePath(latest);
-        }
+        Logger::LogWarning<ScriptEngine>("The Script Engine already has an assembly loaded!");
+
+        return false;
     }
 
-    throw std::exception("Can't find CoreCLR!");
-}
-
-void ScriptEngine::LoadAssembly(const std::string& assemblyPath)
-{
-    if (!m_isAssemblyLoaded)
+    if (assemblyPath.empty())
     {
-        m_spAssemblyInitializeDelegate(assemblyPath.c_str());
-        m_isAssemblyLoaded = true;
-        Logger::LogInfo<ScriptEngine>("Assembly loaded successfully!");
+        Logger::LogError<ScriptEngine>("Assembly path cannot be empty!");
+
+        return false;
     }
-    else
-        Logger::LogWarning<ScriptEngine>("The Script Engine already have assembly loaded!");
+
+    const int32_t result = m_spAssemblyInitializeDelegate(assemblyPath.c_str());
+
+    if (result != 1)
+    {
+        Logger::LogError<ScriptEngine>("Failed to load assembly: " + assemblyPath);
+
+        return false;
+    }
+
+    m_isAssemblyLoaded = true;
+
+    Logger::LogInfo<ScriptEngine>("Assembly loaded successfully!");
+
+    return true;
 }
 
 void ScriptEngine::UnloadAssembly()
 {
-    if (m_isAssemblyLoaded)
+    Logger::LogTrace<ScriptEngine>("Start");
+
+    if (!IsRunning() || m_spAssembliesUnloadDelegate == nullptr)
     {
-        m_spAssembliesUnloadDelegate();
-        m_isAssemblyLoaded = false;
+        Logger::LogWarning<ScriptEngine>("Script Engine is not running!");
+
+        return;
     }
-    else
-        Logger::LogWarning<ScriptEngine>("The Script Engine does not have any assembly loaded!");
+
+    if (!m_isAssemblyLoaded)
+        return;
+
+    m_spAssembliesUnloadDelegate();
+    m_isAssemblyLoaded = false;
 }
 
 void ScriptEngine::Shutdown()
 {
     Logger::LogTrace<ScriptEngine>("Start");
 
-    // Shutdown CoreCLR
-    int shutdownStatus = m_spCoreClrShutdown(m_spHostHandle, m_sDomainId);
+    m_isInitialized = false;
+    m_isAssemblyLoaded = false;
 
-    if (shutdownStatus != 0)
+    if (m_spHostHandle != nullptr && m_spCoreClrShutdown != nullptr)
     {
-        Logger::LogError<ScriptEngine>("CoreCLR shutdown failed with error code: ");
-        return;
+        const int shutdownStatus = m_spCoreClrShutdown(m_spHostHandle, m_sDomainId);
+
+        if (shutdownStatus != 0)
+        {
+            Logger::LogError<ScriptEngine>("CoreCLR shutdown failed. Error code: " + std::to_string(shutdownStatus));
+        }
+        else
+        {
+            m_spHostHandle = nullptr;
+            m_sDomainId = 0;
+
+            Logger::LogInfo<ScriptEngine>("CoreCLR shutdown successfully");
+        }
     }
 
-    m_spHostHandle = nullptr;
-    m_sDomainId = 0;
-
-    // delegates
-    m_spAssemblyInitializeDelegate = nullptr;
-    m_spAssembliesUnloadDelegate = nullptr;
-
-    m_spGetScriptInfoDelegate = nullptr;
-    m_spReleaseScriptInfoDelegate = nullptr;
-    m_spUpdateGameDelegate = nullptr;
-    m_spProcessEventDelegate = nullptr;
+    ResetDelegates();
 }
 
 bool ScriptEngine::IsRunning()
@@ -168,79 +211,118 @@ std::vector<ScriptInfo> ScriptEngine::GetClassInfoList()
 {
     Logger::LogTrace<ScriptEngine>("Start");
 
-    std::vector<ScriptInfo> scriptInfo;
+    std::vector<ScriptInfo> scriptInfos;
 
-    if (!IsRunning())
+    if (!IsRunning() || m_spGetScriptInfoDelegate == nullptr || m_spReleaseScriptInfoDelegate == nullptr)
     {
         Logger::LogWarning<ScriptEngine>("Script Engine is not running!");
 
-        return scriptInfo;
+        return scriptInfos;
     }
 
-    int count = 0;
-    std::vector<ScriptInfo> scriptInfos;
-    size_t structSize = sizeof(ScriptInfo);
+    if (!m_isAssemblyLoaded)
+    {
+        Logger::LogWarning<ScriptEngine>("No gameplay assembly loaded!");
+
+        return scriptInfos;
+    }
+
+    int32_t count = 0;
 
     void* result = m_spGetScriptInfoDelegate(&count);
 
-    if (result == nullptr || count == 0)
+    if (result == nullptr)
+        return scriptInfos;
+
+    try
     {
+        if (count > 0)
+        {
+            const auto* infos = static_cast<const ScriptInfoInterop*>(result);
+            scriptInfos.reserve(count);
+
+            for (int32_t i = 0; i < count; i++)
+            {
+                scriptInfos.push_back({infos[i].AssemblyName, infos[i].Name});
+            }
+        }
+    }
+    catch (...)
+    {
+        m_spReleaseScriptInfoDelegate(result, count);
+
+        throw;
+    }
+
+    m_spReleaseScriptInfoDelegate(result, count);
+
+    if (scriptInfos.empty())
         Logger::LogWarning<ScriptEngine>("No classes found inheriting from Script!");
-
-        return scriptInfo;
-    }
-
-    for (int i = 0; i < count; i++)
-    {
-        ScriptInfo* scriptInfo = reinterpret_cast<ScriptInfo*>(reinterpret_cast<char*>(result) + i * structSize);
-        scriptInfos.push_back({scriptInfo->AssemblyName, scriptInfo->Name});
-    }
-
-    // FIXME: This is causing a crash
-    //m_spReleaseScriptInfoDelegate(&result, &count);
 
     return scriptInfos;
 }
 
-std::string ScriptEngine::BuildTpaList(const std::string& coreClrPath)
-{
-    std::string tpaList;
-
-    try
-    {
-        for (const auto& entry : std::filesystem::directory_iterator(coreClrPath))
-        {
-            if (entry.is_regular_file() && entry.path().extension() == ".dll")
-            {
-                if (tpaList.empty())
-                    tpaList += entry.path().string();
-                else
-                    tpaList += ";" + entry.path().string();
-            }
-        }
-    }
-    catch (const std::filesystem::filesystem_error& e)
-    {
-        std::cerr << "Error accessing directory: " << e.what() << '\n';
-    }
-
-    return tpaList;
-}
-
-bool ScriptEngine::LoadCoreCLR(const std::string& coreClrPath)
+bool ScriptEngine::BuildTpaList(std::string& tpaList) const
 {
     Logger::LogTrace<ScriptEngine>("Start");
 
-    m_pCoreClrLibrary = LoadLibrary((coreClrPath + "\\coreclr.dll").c_str());
+    std::string result;
 
-    if (!m_pCoreClrLibrary)
+    try
     {
-        Logger::LogError<ScriptEngine>("Failed to load CoreCLR.");
+        for (const auto& entry : std::filesystem::directory_iterator(m_options.runtimePath))
+        {
+            if (!entry.is_regular_file())
+                continue;
+
+            if (entry.path().extension() != ".dll")
+                continue;
+
+            if (!result.empty())
+                result += ";";
+
+            result += entry.path().string();
+        }
+    }
+    catch (const std::filesystem::filesystem_error& exception)
+    {
+        Logger::LogError<ScriptEngine>(std::string("Failed to build TPA list: ") + exception.what());
 
         return false;
     }
 
-     // Load CoreCLR APIs
+    if (result.empty())
+    {
+        Logger::LogError<ScriptEngine>("No runtime assemblies found");
+
+        return false;
+    }
+
+    result += ";";
+    result += (m_options.managedDirectory / "DreamEngine.dll").string();
+
+    tpaList = std::move(result);
+
+    return true;
+}
+
+bool ScriptEngine::LoadCoreCLR()
+{
+    Logger::LogTrace<ScriptEngine>("Start");
+
+    const auto libraryPath = m_options.runtimePath / "coreclr.dll";
+
+    Logger::LogDebug<ScriptEngine>("Loading CoreCLR: " + libraryPath.string());
+
+    m_pCoreClrLibrary = LoadLibrary(libraryPath.string().c_str());
+
+    if (!m_pCoreClrLibrary)
+    {
+        Logger::LogError<ScriptEngine>("Failed to load CoreCLR: " + libraryPath.string());
+
+        return false;
+    }
+
     m_spCoreClrInitialize = reinterpret_cast<coreclr_initialize_ptr>(GetFunction(m_pCoreClrLibrary, "coreclr_initialize"));
     m_spCoreClrCreateDelegate = reinterpret_cast<coreclr_create_delegate_ptr>(GetFunction(m_pCoreClrLibrary, "coreclr_create_delegate"));
     m_spCoreClrShutdown = reinterpret_cast<coreclr_shutdown_ptr>(GetFunction(m_pCoreClrLibrary, "coreclr_shutdown"));
@@ -259,57 +341,116 @@ bool ScriptEngine::InitCoreCLR()
 {
     Logger::LogTrace<ScriptEngine>("Start");
 
-    std::string executablePath = GetExecutablePath(true);
-    std::string dreamEnginePath = executablePath + "\\" + "DreamEngine.dll";
+    const auto executable = Platform::Platform::GetExecutablePath();
+    const std::string executablePath = executable.string();
+    const std::string executableDirectory = executable.parent_path().string();
+    const std::string managedDirectory = m_options.managedDirectory.string();
+    const std::string runtimeDirectory = m_options.runtimePath.string();
 
-    // Paths for CoreCLR
-    std::string tpaPaths = BuildTpaList(m_coreClrPath) + ";" + dreamEnginePath;
-    std::string nativePath = executablePath + "\\" + "Core.dll";
+    std::string tpaPaths;
 
-    // Property keys and values
-    std::vector<const char*> propertyKeys = 
-    {
+    if (!BuildTpaList(tpaPaths))
+        return false;
+
+    const std::string nativePaths = executableDirectory + ";" + runtimeDirectory + ";" + managedDirectory;
+    const char* propertyValues[] = {tpaPaths.c_str(), managedDirectory.c_str(), nativePaths.c_str()};
+    const char* propertyKeys[] = {
         "TRUSTED_PLATFORM_ASSEMBLIES",
         "APP_PATHS",
         "NATIVE_DLL_SEARCH_DIRECTORIES"
     };
-    std::vector<const char*> propertyValues = 
-    {
-        tpaPaths.c_str(),
-        executablePath.c_str(),
-        nativePath.c_str()
-    };
 
-    // Get pointers to the keys and values
-    const char** keysPtr = propertyKeys.data();
-    const char** valuesPtr = propertyValues.data();
-    int propertyCount = static_cast<int>(propertyKeys.size());
+    Logger::LogDebug<ScriptEngine>("Initializing CoreCLR host");
 
-    // Initialize CoreCLR
-    std::string exePath = GetExecutablePath();
-    int initStatus = m_spCoreClrInitialize(
-        exePath.c_str(),              // Path to your C++ executable
-        "DreamEngineDomain",          // Friendly name for the AppDomain
-        propertyCount,                // Number of properties
-        keysPtr,                      // Pointer to keys
-        valuesPtr,                    // Pointer to values
-        &m_spHostHandle,              // [OUT] Handle to the runtime
-        &m_sDomainId                  // [OUT] AppDomain ID
-    );
-
-    keysPtr = nullptr;
-    valuesPtr = nullptr;
-    propertyKeys.clear();
-    propertyValues.clear();
+    const int initStatus = m_spCoreClrInitialize(
+        executablePath.c_str(), "DreamEngineDomain",// Path to your C++ executable
+        static_cast<int>(std::size(propertyKeys)),  // Friendly name for the AppDomain
+        propertyKeys,                               // Number of properties
+        propertyValues,                             // Pointer to keys
+        &m_spHostHandle,                            // Pointer to values
+        &m_sDomainId                                // [OUT] Handle to the runtime
+    );                                              // [OUT] AppDomain ID
 
     if (initStatus != 0)
     {
-        Logger::LogError<ScriptEngine>("Failed to initialize CoreCLR. " + std::to_string(initStatus));
+        Logger::LogError<ScriptEngine>("Failed to initialize CoreCLR. Error code: " + std::to_string(initStatus));
 
         return false;
     }
 
-    Logger::LogInfo<ScriptEngine>("CoreCLR initialized successfully!");
+    Logger::LogInfo<ScriptEngine>("CoreCLR initialized successfully");
+
+    return true;
+}
+
+bool ScriptEngine::ValidateOptions() const
+{
+    namespace fs = std::filesystem;
+
+    std::error_code error;
+
+    if (!fs::is_directory(m_options.runtimePath, error))
+    {
+        Logger::LogError<ScriptEngine>("Invalid CoreCLR runtime directory: " + m_options.runtimePath.string());
+
+        return false;
+    }
+
+    if (!fs::is_directory(m_options.managedDirectory, error))
+    {
+        Logger::LogError<ScriptEngine>("Invalid managed assembly directory: " + m_options.managedDirectory.string());
+
+        return false;
+    }
+
+    const auto coreClrPath = m_options.runtimePath / "coreclr.dll";
+
+    if (!fs::is_regular_file(coreClrPath, error))
+    {
+        Logger::LogError<ScriptEngine>("CoreCLR library not found: " + coreClrPath.string());
+
+        return false;
+    }
+
+    const auto frameworkPath = m_options.managedDirectory / "DreamEngine.dll";
+
+    if (!fs::is_regular_file(frameworkPath, error))
+    {
+        Logger::LogError<ScriptEngine>("Managed DreamEngine assembly not found: " + frameworkPath.string());
+
+        return false;
+    }
+
+    return true;
+}
+
+template <typename TDelegate>
+bool ScriptEngine::BindDelegate(const char* methodName, TDelegate& delegate)
+{
+    delegate = nullptr;
+
+    void* function = nullptr;
+
+    const int status = m_spCoreClrCreateDelegate(
+        m_spHostHandle,
+        m_sDomainId,
+        SCRIPT_ENGINE_ASSEMBLY_NAME,
+        SCRIPT_ENGINE_SCRIPT_MANAGER_NAME,
+        methodName,
+        &function);
+
+    if (status != 0 || function == nullptr)
+    {
+        Logger::LogError<ScriptEngine>(std::format("Failed to bind '{}' delegate. Error code: {}", methodName, status));
+
+        return false;
+    }
+
+    delegate = reinterpret_cast<TDelegate>(function);
+
+    Logger::LogDebug<ScriptEngine>(std::format("Delegate '{}' bound successfully", methodName));
+
+    return true;
 }
 
 std::string ScriptEngine::NormalizePath(const std::string& path)
@@ -326,113 +467,14 @@ std::string ScriptEngine::NormalizePath(const std::string& path)
 bool ScriptEngine::CreateCoreCLRDelegates()
 {
     Logger::LogTrace<ScriptEngine>("Start");
-    
-    const int getScriptInfoStatus = m_spCoreClrCreateDelegate(
-        m_spHostHandle,                     // CoreCLR host handle
-        m_sDomainId,                        // AppDomain ID
-        SCRIPT_ENGINE_ASSEMBLY_NAME,        // Assembly name
-        SCRIPT_ENGINE_SCRIPT_MANAGER_NAME,  // Type name (including namespace)
-        "GetScriptInfo",                    // Method name
-        (void**)&m_spGetScriptInfoDelegate   // Delegate to store the function pointer
-    );
 
-    if (getScriptInfoStatus != 0)
-    {
-        Logger::LogError<ScriptEngine>("Failed to bind GetScriptInfo delegate.");
-    }
-
-    const int updateGameStatus = m_spCoreClrCreateDelegate(
-        m_spHostHandle,                     // CoreCLR host handle
-        m_sDomainId,                        // AppDomain ID
-        SCRIPT_ENGINE_ASSEMBLY_NAME,        // Assembly name
-        SCRIPT_ENGINE_SCRIPT_MANAGER_NAME,  // Type name (including namespace)
-        "UpdateGame",                      // Method name
-        (void**)&m_spUpdateGameDelegate   // Delegate to store the function pointer
-    );
-
-    if (updateGameStatus != 0)
-    {
-        Logger::LogError<ScriptEngine>("Failed to bind UpdateGame delegate.");
-    }
-
-    const int assemblyInitStatus = m_spCoreClrCreateDelegate(
-		m_spHostHandle,							// CoreCLR host handle
-		m_sDomainId,							// AppDomain ID
-		SCRIPT_ENGINE_ASSEMBLY_NAME,			// Assembly name
-		SCRIPT_ENGINE_SCRIPT_MANAGER_NAME,		// Type name (including namespace)
-		"AssemblyInitialize",					// Method name
-		(void**)&m_spAssemblyInitializeDelegate	// Delegate to store the function pointer
-	);
-    
-	if (assemblyInitStatus != 0)
-	{
-        Logger::LogError<ScriptEngine>("Failed to bind AssemblyInitialize delegate. ");
-	}
-
-	const int assemblyUnloadStatus = m_spCoreClrCreateDelegate(
-		m_spHostHandle,							// CoreCLR host handle
-		m_sDomainId,							// AppDomain ID
-		SCRIPT_ENGINE_ASSEMBLY_NAME,			// Assembly name
-		SCRIPT_ENGINE_SCRIPT_MANAGER_NAME,		// Type name (including namespace)
-		"AssembliesUnload",						// Method name
-		(void**)&m_spAssembliesUnloadDelegate	// Delegate to store the function pointer
-	);
-    
-	if (assemblyUnloadStatus != 0)
-	{
-        Logger::LogError<ScriptEngine>("Failed to bind AssembliesUnload delegate. ");
-	}
-
-    const int releaseScriptInfoStatus = m_spCoreClrCreateDelegate(
-		m_spHostHandle,                     // CoreCLR host handle
-		m_sDomainId,                        // AppDomain ID
-		SCRIPT_ENGINE_ASSEMBLY_NAME,        // Assembly name
-		SCRIPT_ENGINE_SCRIPT_MANAGER_NAME,  // Type name (including namespace)
-		"ReleaseScriptInfos",               // Method name
-		(void**)&m_spReleaseScriptInfoDelegate   // Delegate to store the function pointer
-	);
-
-	if (releaseScriptInfoStatus != 0)
-	{
-        Logger::LogError<ScriptEngine>("Failed to bind ReleaseScriptInfos delegate.");
-		return false;
-	}
-
-    const int processEventStatus = m_spCoreClrCreateDelegate(m_spHostHandle,                         // CoreCLR host handle
-         m_sDomainId,                            // AppDomain ID
-         SCRIPT_ENGINE_ASSEMBLY_NAME,            // Assembly name
-         SCRIPT_ENGINE_SCRIPT_MANAGER_NAME,      // Type name (including namespace)
-         "ProcessEvent",                         // Method name
-         (void**)&m_spProcessEventDelegate       // Delegate to store the function pointer
-    );
-
-    if (processEventStatus != 0)
-    {
-        Logger::LogError<ScriptEngine>("Failed to bind ProcessEvent delegate.");
-        return false;
-    }
-
-    const int processCollisionEventStatus = m_spCoreClrCreateDelegate(m_spHostHandle,                         // CoreCLR host handle
-         m_sDomainId,                                   // AppDomain ID
-         SCRIPT_ENGINE_ASSEMBLY_NAME,                   // Assembly name
-         SCRIPT_ENGINE_SCRIPT_MANAGER_NAME,             // Type name (including namespace)
-         "ProcessCollisionEvent",                       // Method name
-         (void**)&m_spProcessCollisionEventDelegate     // Delegate to store the function pointer
-    );
-
-    if (processCollisionEventStatus != 0)
-    {
-        Logger::LogError<ScriptEngine>("Failed to bind ProcessCollisionEvent delegate.");
-        return false;
-    }
-
-    return 
-        getScriptInfoStatus == 0 &&
-        assemblyInitStatus == 0 &&
-        assemblyUnloadStatus == 0 && 
-        releaseScriptInfoStatus == 0 && 
-        processEventStatus == 0 &&
-        processCollisionEventStatus == 0;
+    return BindDelegate("GetScriptInfo", m_spGetScriptInfoDelegate) &&
+           BindDelegate("UpdateGame", m_spUpdateGameDelegate) &&
+           BindDelegate("AssemblyInitialize", m_spAssemblyInitializeDelegate) &&
+           BindDelegate("AssembliesUnload", m_spAssembliesUnloadDelegate) &&
+           BindDelegate("ReleaseScriptInfos", m_spReleaseScriptInfoDelegate) &&
+           BindDelegate("ProcessEvent", m_spProcessEventDelegate) &&
+           BindDelegate("ProcessCollisionEvent", m_spProcessCollisionEventDelegate);
 }
 
 // Helper functions to load CoreCLR
@@ -446,20 +488,16 @@ FARPROC ScriptEngine::GetFunction(HMODULE library, const char* name)
     return GetProcAddress(library, name);
 }
 
-std::string ScriptEngine::GetExecutablePath(bool removeFileName)
+void ScriptEngine::ResetDelegates()
 {
-    char buffer[MAX_PATH];
-    GetModuleFileNameA(nullptr, buffer, MAX_PATH);
-    std::string path(buffer);
+    m_spAssemblyInitializeDelegate = nullptr;
+    m_spAssembliesUnloadDelegate = nullptr;
 
-    if (removeFileName)
-    {
-        size_t lastSlash = path.find_last_of("\\/");
-        if (lastSlash != std::string::npos)
-        {
-            path = path.substr(0, lastSlash);
-        }
-    }
+    m_spGetScriptInfoDelegate = nullptr;
+    m_spReleaseScriptInfoDelegate = nullptr;
 
-    return path;
+    m_spUpdateGameDelegate = nullptr;
+    m_spProcessEventDelegate = nullptr;
+    m_spProcessCollisionEventDelegate = nullptr;
 }
+

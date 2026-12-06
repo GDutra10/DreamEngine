@@ -24,6 +24,10 @@ struct ProjectPackagingResult
     uint64_t packageSize = 0;
 
     double elapsedSeconds = 0.0;
+
+    std::size_t generatedAssetCount = 0;
+
+    std::size_t GetTotalAssetCount() const noexcept { return defaultAssetCount + projectAssetCount + generatedAssetCount; }
 };
 
 }  // namespace DreamEngine::Editor::Packaging

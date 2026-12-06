@@ -6,6 +6,6 @@ namespace DreamEngine.Scripting;
 [StructLayout(LayoutKind.Sequential)]
 internal struct ScriptInfo
 {
-    public IntPtr AssemblyName { get; set; }
-    public IntPtr Name { get; set; }
+    public IntPtr AssemblyName;
+    public IntPtr Name;
 }

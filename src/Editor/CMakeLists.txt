@@ -64,6 +64,7 @@ add_executable(Editor
     Models/Model.h
     Models/FileIcon.h
     Models/FileDialogConfig.h
+    "Models/GameExportConfiguration.h"
     
     "Packaging/PackagedAsset.h"
     "Packaging/DefaultAssetCollector.h"
@@ -81,6 +82,13 @@ add_executable(Editor
     Serializers/ModelSerializer.h
     Serializers/ModelSerializer.cpp
 
+    "Shipment/GameplayCompilationResult.h" 
+    "Shipment/GameplayCompiler.h" 
+    "Shipment/GameplayCompiler.cpp" 
+    "Shipment/GameExportResult.h" 
+    "Shipment/GameExporter.h" 
+    "Shipment/GameExporter.cpp"
+
     UI/Modals/BaseModal.h
     UI/Modals/BaseModal.cpp
     UI/Modals/ImportResourceModal.h
@@ -91,6 +99,8 @@ add_executable(Editor
     UI/Modals/OpenProjectModal.cpp
     UI/Modals/FileDialogModal.h
     UI/Modals/FileDialogModal.cpp
+    "UI/Modals/GameExportModal.h" 
+    "UI/Modals/GameExportModal.cpp"
 
     UI/Views/ColorView.h
     UI/Views/ColorView.cpp
@@ -152,10 +162,13 @@ add_executable(Editor
     Vendors/imgui/imgui_impl_opengl3_loader.h
     Vendors/imgui/imgui_impl_glfw.cpp
     Vendors/imgui/imgui_impl_glfw.h
-    Vendors/ImGuiColorTextEdit/TextEditor.cpp 
-    )
+    Vendors/ImGuiColorTextEdit/TextEditor.cpp  
+     )
 
 # Link dependencies
+add_dependencies(Editor 
+    CSharpCore
+    PrepareDotNetRuntime)
 target_link_libraries(Editor PRIVATE
     Profiling
     Core

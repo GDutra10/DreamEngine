@@ -4,19 +4,26 @@
 #include <chrono>
 #include <limits>
 #include <system_error>
+#include <utility>
+#include <format>
 
 #include "DefaultAssetCollector.h"
 #include "ProjectAssetExtractor.h"
 #include "AssetDependencyValidator.h"
+#include "Loggers/Logger.h"
 
 #include "../AssetManagement/EditorAssetRegistry.h"
 #include "../AssetManagement/ProjectAssetScanner.h"
 
+#include "../../Core/EngineDefine.h"
+#include "../../Core/Assets/Configurations/GameConfigurationAssetSerializer.h"
 #include "../../Core/IO/Packaging/AssetPackReader.h"
 
 using namespace DreamEngine::Editor::Packaging;
 using namespace DreamEngine::Editor::AssetManagement;
+using namespace DreamEngine::Core::Assets::Configurations;
 using namespace DreamEngine::Core::IO::Packaging;
+using namespace DreamEngine::Core::Loggers;
 
 namespace
 {
@@ -49,7 +56,8 @@ class TemporaryPackageGuard final
 
 }  // namespace
 
-ProjectPackagingResult ProjectPackager::Package(const ProjectConfiguration& configuration, const std::filesystem::path& defaultAssetsPath, const std::filesystem::path& outputPath)
+ProjectPackagingResult ProjectPackager::Package(const ProjectConfiguration& configuration, const std::filesystem::path& defaultAssetsPath, const std::filesystem::path& outputPath,
+                                                const GameConfiguration* gameConfiguration)
 {
     using Clock = std::chrono::steady_clock;
 
@@ -62,6 +70,8 @@ ProjectPackagingResult ProjectPackager::Package(const ProjectConfiguration& conf
     const auto finish = [&]()
     {
         result.elapsedSeconds = std::chrono::duration<double>(Clock::now() - startTime).count();
+
+        LogPackagingResult(result);
 
         return result;
     };
@@ -90,6 +100,11 @@ ProjectPackagingResult ProjectPackager::Package(const ProjectConfiguration& conf
         auto temporaryPath = finalPath;
         temporaryPath += ".tmp";
 
+        Logger::LogInfo<ProjectPackager>("Starting asset packaging...");
+        Logger::LogInfo<ProjectPackager>("Project: " + configuration.projectName);
+        Logger::LogInfo<ProjectPackager>("Default assets: " + defaultAssetsPath.string());
+        Logger::LogInfo<ProjectPackager>("Output: " + finalPath.string());
+
         // 2. Discover project assets.
 
         EditorAssetRegistry registry;
@@ -109,11 +124,27 @@ ProjectPackagingResult ProjectPackager::Package(const ProjectConfiguration& conf
             return fail(defaultCollector.GetLastError());
         }
 
+        // Collect generated assets.
+
+        std::vector<PackagedAsset> generatedAssets;
+
+        if (gameConfiguration != nullptr)
+        {
+            PackagedAsset asset;
+
+            if (!CreateGameConfigurationAsset(*gameConfiguration, asset))
+            {
+                return fail("Could not serialize game configuration");
+            }
+
+            generatedAssets.push_back(std::move(asset));
+        }
+
         // 4. Initialize dependency validation.
 
         AssetDependencyValidator validator;
 
-        if (!validator.Initialize(registry, defaultAssets))
+        if (!validator.Initialize(registry, defaultAssets, generatedAssets))
         {
             return fail(validator.GetLastError());
         }
@@ -121,6 +152,14 @@ ProjectPackagingResult ProjectPackager::Package(const ProjectConfiguration& conf
         // 5. Validate default dependencies.
 
         for (const auto& asset : defaultAssets)
+        {
+            if (!validator.Validate(asset))
+                return fail(validator.GetLastError());
+        }
+
+        // Validate generated dependencies.
+
+        for (const auto& asset : generatedAssets)
         {
             if (!validator.Validate(asset))
                 return fail(validator.GetLastError());
@@ -163,6 +202,24 @@ ProjectPackagingResult ProjectPackager::Package(const ProjectConfiguration& conf
         // Release default payload memory.
 
         defaultAssets.clear();
+
+        // Write generated assets.
+
+        for (const auto& asset : generatedAssets)
+        {
+            if (!WriteAsset(writer, asset, result))
+            {
+                writer.Abort();
+
+                return finish();
+            }
+
+            ++result.generatedAssetCount;
+        }
+
+        // Release generated payload memory.
+
+        generatedAssets.clear();
 
         // 9. Obtain project asset keys.
 
@@ -236,7 +293,7 @@ ProjectPackagingResult ProjectPackager::Package(const ProjectConfiguration& conf
 
         // 12. Verify generated package.
 
-        const auto expectedAssetCount = result.defaultAssetCount + result.projectAssetCount;
+        const auto expectedAssetCount = result.GetTotalAssetCount();
 
         std::string verificationError;
 
@@ -259,13 +316,13 @@ ProjectPackagingResult ProjectPackager::Package(const ProjectConfiguration& conf
         temporaryGuard.Release();
 
         result.success = true;
-
-        return finish();
     }
     catch (const std::exception& exception)
     {
         return fail(exception.what());
     }
+
+    return finish();
 }
 
 bool ProjectPackager::WriteAsset(AssetPackWriter& writer, const PackagedAsset& asset, ProjectPackagingResult& result)
@@ -333,4 +390,67 @@ bool ProjectPackager::PublishPackage(const std::filesystem::path& temporaryPath,
     }
 
     return true;
+}
+
+bool ProjectPackager::CreateGameConfigurationAsset(const GameConfiguration& configuration, PackagedAsset& asset)
+{
+    PackagedAsset result;
+
+    result.key = ResourceKey{AssetType::GameConfiguration, DEPK_GAME_CONFIGURATION_ID};
+
+    result.version = DEPK_GAME_CONFIGURATION_ASSET_VERSION;
+
+    result.dependencies.push_back(ResourceKey{AssetType::Scene, configuration.startupSceneId});
+
+    if (!GameConfigurationAssetSerializer::Serialize(configuration, result.payload))
+    {
+        return false;
+    }
+
+    asset = std::move(result);
+
+    return true;
+}
+
+void ProjectPackager::LogPackagingResult(const ProjectPackagingResult& result) noexcept
+{
+    try
+    {
+        if (!result.success)
+        {
+            Logger::LogError<ProjectPackager>(std::format(
+                R"(========================================
+Asset packaging failed
+========================================
+Error: {}
+Elapsed time: {:.3f} seconds
+Output: {}
+========================================)",
+                result.error, result.elapsedSeconds, result.outputPath.string()));
+
+            return;
+        }
+
+        const double packageSizeMB = static_cast<double>(result.packageSize) / (1024.0 * 1024.0);
+
+        Logger::LogInfo<ProjectPackager>(std::format(
+            R"(========================================
+Asset packaging completed successfully
+========================================
+Default assets: {}
+Project assets: {}
+Generated assets: {}
+Total assets: {}
+Payload size: {} bytes
+Package size: {:.2f} MiB
+Elapsed time: {:.3f} seconds
+Output: {}
+========================================)",
+            result.defaultAssetCount, result.projectAssetCount, result.generatedAssetCount, result.GetTotalAssetCount(), result.payloadSize, packageSizeMB, result.elapsedSeconds,
+            result.outputPath.string()));
+    }
+    catch (...)
+    {
+        // Logging must not change the packaging result.
+    }
 }

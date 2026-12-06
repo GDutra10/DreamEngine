@@ -19,9 +19,11 @@ class CORE_API Game
     Scene* GetActiveScene() { return m_activeScene; }
     bool ChangeActiveScene();
     bool ChangeActiveScene(const std::string& sceneName);
+    bool SetStartupScene(const std::string& sceneId);
 
    private:
     Scene* m_activeScene = nullptr;
+    std::string m_startupSceneId;
     std::map<std::string, Scene*> m_scenes;
 };
 }  // namespace DreamEngine::Core::GameSystem

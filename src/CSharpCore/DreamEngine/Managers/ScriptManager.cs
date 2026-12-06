@@ -19,48 +19,57 @@ internal static class ScriptManager
     private static AssemblyLoadContext? _scriptLoadContext = null;
     private static Assembly? _assembly = null;
 
-    public static void AssemblyInitialize(string assemblyPath)
+    public static int AssemblyInitialize(string assemblyPath)
     {
-        Logger.LogInfo($"Initializing Assembly: {assemblyPath}");
+        AssemblyLoadContext? context = null;
 
         try
         {
-            _scriptLoadContext = new AssemblyLoadContext(assemblyPath, true);
+            if (_scriptLoadContext is not null || _assembly is not null)
+            {
+                Logger.LogError("An assembly is already loaded.");
 
-            // this cannot allow to unload assembly because it's loaded in the default context
-            //_assembly = System.Runtime.Loader.AssemblyLoadContext.Default.LoadFromAssemblyPath(assemblyPath);
+                return 0;
+            }
 
-            // this cause some problems with the unload, because the core clr keep the file locked
-            //_assembly = _scriptLoadContext.LoadFromAssemblyPath(assemblyPath);
+            Logger.LogInfo($"Initializing Assembly: {assemblyPath}");
 
-            // Load the assembly into a byte array
             byte[] assemblyBytes = File.ReadAllBytes(assemblyPath);
-
+            context = new AssemblyLoadContext(assemblyPath, true);
             using var stream = new MemoryStream(assemblyBytes);
-            _assembly = _scriptLoadContext.LoadFromStream(stream);
+            var assembly = context.LoadFromStream(stream);
+
+            _scriptLoadContext = context;
+            _assembly = assembly;
+
+            return 1;
         }
         catch (Exception e)
         {
-            Logger.LogError(e.Message);
+            Logger.LogError(e.ToString());
+
+            context?.Unload();
+
+            return 0;
         }
     }
 
     public static void AssembliesUnload()
     {
-        // TODO: validations
-
-        Logger.LogInfo($"Unload Assembly: {_assembly.FullName}");
-
         try
         {
-            _scriptLoadContext!.Unload();
-            _scriptLoadContext = null;
+            if (_scriptLoadContext is null)
+                return;
+
+            Logger.LogInfo($"Unloading Assembly: {_assembly?.FullName ?? "<not loaded>"}");
+
+            var context = _scriptLoadContext;
+            context.Unload();
+
             _assembly = null;
+            _scriptLoadContext = null;
 
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-
-            Logger.LogInfo("Assembly has been unloaded!");
+            Logger.LogInfo("Assembly unload requested!");
         }
         catch (Exception e)
         {
@@ -70,6 +79,11 @@ internal static class ScriptManager
 
     public static IntPtr GetScriptInfo(out int count)
     {
+        count = 0;
+
+        if (_scriptLoadContext is null || _assembly is null)
+            return IntPtr.Zero;
+
         var result = new List<ScriptInfo>();
 
         foreach (var assembly in _scriptLoadContext.Assemblies)

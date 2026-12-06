@@ -6,7 +6,10 @@
 
 using namespace DreamEngine::Editor::Packaging;
 
-bool AssetDependencyValidator::Initialize(const IAssetRegistry& registry, const std::vector<PackagedAsset>& defaultAssets)
+bool AssetDependencyValidator::Initialize(
+    const IAssetRegistry& registry,
+    const std::vector<PackagedAsset>& defaultAssets,
+    const std::vector<PackagedAsset>& generatedAssets)
 {
     m_lastError.clear();
     m_availableAssets.clear();
@@ -14,34 +17,24 @@ bool AssetDependencyValidator::Initialize(const IAssetRegistry& registry, const 
 
     std::unordered_set<ResourceKey, ResourceKeyHash> availableAssets;
 
-    availableAssets.reserve(registry.GetCount() + defaultAssets.size());
+    availableAssets.reserve(registry.GetCount() + defaultAssets.size() + generatedAssets.size());
 
     for (const auto& key : registry.GetAssets())
     {
-        if (key.type == AssetType::Unknown || key.resourceId.empty() || key.resourceId.size() > DEPK_MAX_RESOURCE_ID_LENGTH)
-        {
-            return Fail("Invalid project asset: " + Describe(key));
-        }
-
-        if (!availableAssets.insert(key).second)
-        {
-            return Fail("Duplicate project asset: " + Describe(key));
-        }
+        if (!RegisterAsset(availableAssets, key, "project"))
+            return false;
     }
 
     for (const auto& asset : defaultAssets)
     {
-        const auto& key = asset.key;
+        if (!RegisterAsset(availableAssets, asset.key, "default"))
+            return false;
+    }
 
-        if (key.type == AssetType::Unknown || key.resourceId.empty() || key.resourceId.size() > DEPK_MAX_RESOURCE_ID_LENGTH)
-        {
-            return Fail("Invalid default asset: " + Describe(key));
-        }
-
-        if (!availableAssets.insert(key).second)
-        {
-            return Fail("Default asset resource ID collision: " + Describe(key));
-        }
+    for (const auto& asset : generatedAssets)
+    {
+        if (!RegisterAsset(availableAssets, asset.key, "generated"))
+            return false;
     }
 
     m_availableAssets = std::move(availableAssets);
@@ -122,6 +115,10 @@ std::string AssetDependencyValidator::Describe(const ResourceKey& key)
             typeName = "Scene";
             break;
 
+        case AssetType::GameConfiguration:
+            typeName = "GameConfiguration";
+            break;
+
         default:
             break;
     }
@@ -139,4 +136,20 @@ bool AssetDependencyValidator::Fail(const std::string& message)
 const std::string& AssetDependencyValidator::GetLastError() const noexcept
 {
     return m_lastError;
+}
+
+bool AssetDependencyValidator::RegisterAsset(
+    std::unordered_set<ResourceKey,
+    ResourceKeyHash>& availableAssets,
+    const ResourceKey& key, const char* category)
+{
+    if (key.type == AssetType::Unknown ||
+        key.resourceId.empty() || 
+        key.resourceId.size() > DEPK_MAX_RESOURCE_ID_LENGTH)
+        return Fail(std::string("Invalid ") + category + " asset: " + Describe(key));
+
+    if (!availableAssets.insert(key).second)
+        return Fail(std::string("Duplicate ") + category + " asset: " + Describe(key));
+
+    return true;
 }

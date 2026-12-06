@@ -36,6 +36,8 @@ add_library (Core SHARED
 	"Assets/Audio/AudioAssetData.h"
 	"Assets/Audio/AudioAssetSerializer.h"
 	"Assets/Audio/AudioAssetSerializer.cpp"
+	"Assets/Configurations/GameConfigurationAssetSerializer.h"
+	"Assets/Configurations/GameConfigurationAssetSerializer.cpp"
 	"Assets/UI/UiAssetData.h"
 	"Assets/UI/UiAssetSerializer.h"
 	"Assets/UI/UiAssetSerializer.cpp"
@@ -93,6 +95,7 @@ add_library (Core SHARED
 	"GameSystem/GlobalLight.h"
 	"GameSystem/Scene.cpp"
 	"GameSystem/Prefab.h"
+	"GameSystem/GameConfiguration.h"
 	"GameSystem/Definitions/ColorDefinition.h"
     "GameSystem/Definitions/ComponentsDefinition.h"
     "GameSystem/Definitions/DirectionalLightDefinition.h"
@@ -169,6 +172,9 @@ add_library (Core SHARED
 	"Math/Math.h"
 	"Math/AABB.h"
 
+	"Platform/Platform.h"
+	"Platform/Platform.cpp"
+
 	"Physics/CollisionEvent.h"
 	"Physics/CollisionEventType.h"
 	"Physics/CollisionPair.h"
@@ -221,6 +227,7 @@ add_library (Core SHARED
 	"Scripting/ScriptInfo.h"
 	"Scripting/ScriptEventHandler.h"
 	"Scripting/ScriptEventHandler.cpp"
+	"Scripting/ScriptEngineOptions.h"
 	
 	"Serializers/AudioClipSerializer.h"
 	"Serializers/AudioClipSerializer.cpp"

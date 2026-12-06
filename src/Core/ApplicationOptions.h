@@ -1,11 +1,13 @@
 #ifndef CORE_APPLICATION_OPTION_H_
 #define CORE_APPLICATION_OPTION_H_
 
-#include "CoreExport.h"
 #include <string>
+#include <WindowConfiguration.h>
+
+#include "CoreExport.h"
 #include "Render/RenderView.h"
 #include "Render/RenderType.h"
-#include <WindowConfiguration.h>
+#include "Scripting/ScriptEngineOptions.h"
 
 namespace DreamEngine::Core
 {
@@ -18,6 +20,7 @@ class CORE_API ApplicationOptions
     uint32_t defaultRenderMask = RenderMask::World | RenderMask::UI;
     RenderType renderType = RenderType::openGL;
     WindowConfiguration windowConfiguration;
+    Scripting::ScriptEngineOptions scriptEngineOptions;
 };
 }  // namespace DreamEngine::Core
 #endif

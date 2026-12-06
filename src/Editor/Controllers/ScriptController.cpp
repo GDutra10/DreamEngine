@@ -24,13 +24,28 @@ void ScriptController::ReloadScripts()
     if (!BuildSolution())
         return;
 
-    ProjectConfiguration projectConfig = m_editorContext.GetProjectConfiguration();
+    const auto& projectConfig = m_editorContext.GetProjectConfiguration();
     ScriptEngine* scriptEngine = Application::Instance().GetScriptEngine();
 
-    scriptEngine->UnloadAssembly();
-    scriptEngine->LoadAssembly(projectConfig.csProjectDebugPath + "\\" + projectConfig.csProjectDebugDll);
+    if (scriptEngine == nullptr || !scriptEngine->IsRunning())
+    {
+        Logger::LogError<ScriptController>("Script Engine is not running!");
 
-    std::vector<ScriptInfo> scriptInfo = scriptEngine->GetClassInfoList();
+        return;
+    }
+
+    const auto assemblyPath = std::filesystem::path(projectConfig.csProjectDebugPath) / projectConfig.csProjectDebugDll;
+    scriptEngine->UnloadAssembly();
+
+    if (!scriptEngine->LoadAssembly(assemblyPath.string()))
+    {
+        Logger::LogError<ScriptController>("Could not reload gameplay scripts!");
+
+        return;
+    }
+
+    const auto scriptInfo = scriptEngine->GetClassInfoList();
+
     m_resourceController.AddScripts(scriptInfo);
 
     Logger::LogTrace<ScriptController>("Finish");
