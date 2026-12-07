@@ -4,6 +4,7 @@
 #include <string>
 #include "Camera.h"
 #include "GlobalLight.h"
+#include "Definitions/SceneDefinition.h"
 #include "Definitions/PrefabEntityDefinition.h"
 #include "../Color.h"
 #include "../ECS/EntityManager.h"
@@ -18,6 +19,7 @@ using namespace DreamEngine::Core::ECS;
 using namespace DreamEngine::Core::Resources;
 using namespace DreamEngine::Core::Systems;
 using namespace DreamEngine::Core::Sync;
+using namespace DreamEngine::Core::GameSystem::Definitions;
 
 class CORE_API Scene
 {
@@ -44,6 +46,8 @@ class CORE_API Scene
     void SetMustRunScriptComponents(bool val);
     void SetShowCursor(bool showCursor);
     void SetMainCameraEntity(Entity* entity);
+
+    void ApplyDefinition(const SceneDefinition& definition);
     
     // its ok for now, but must be moved to elsewhere
     int InstantiatePrefab(const char* resourceId, glm::vec3 position);
@@ -75,6 +79,9 @@ class CORE_API Scene
     bool m_mustRecreateEntitiesInScriptEngine = false;
    private:
     std::string m_name;
+
+    std::vector<Entity*> CreateEntities(const SceneDefinition& definition);
+    void SetParentAndChildren(const SceneDefinition& definition, const std::vector<Entity*>& entities);
 };
 }  // namespace DreamEngine::Core::GameSystem
 #endif

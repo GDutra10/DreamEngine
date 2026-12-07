@@ -19,8 +19,7 @@ int DotNetCliController::BuildForShipment(const std::filesystem::path& projectFi
 {
     const std::string command = "dotnet build \"" + projectFile.string() +
                                 "\""
-                                " --configuration Release"
-                                " --output \"" +
+                                " --configuration " DREAMENGINE_BUILD_CONFIGURATION " --output \"" +
                                 outputDirectory.string() +
                                 "\""
                                 " \"-p:" EDITOR_DOTNET_FRAMEWORK_PATH_PROPERTY "=" +

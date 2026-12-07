@@ -1,7 +1,9 @@
 # Validate build configuration
-if(NOT "${BUILD_CONFIGURATION}" STREQUAL "Release")
+if(NOT "${BUILD_CONFIGURATION}" STREQUAL "Debug"
+    AND NOT "${BUILD_CONFIGURATION}" STREQUAL "Release")
+
     message(FATAL_ERROR
-        "Distribution templates must be prepared from a Release build")
+        "Unsupported distribution build configuration: ${BUILD_CONFIGURATION}")
 endif()
 
 # Validate required arguments
@@ -40,6 +42,23 @@ foreach(DISTRIBUTION_FILE IN LISTS DISTRIBUTION_FILES)
     endif()
 endforeach()
 
+# Validate Visual C++ redistributable runtime
+if("${BUILD_CONFIGURATION}" STREQUAL "Release")
+    if(NOT MSVC_RUNTIME_FILES)
+        message(FATAL_ERROR
+            "Visual C++ redistributable runtime files were not found")
+    endif()
+
+    foreach(RUNTIME_FILE IN LISTS MSVC_RUNTIME_FILES)
+        if(NOT EXISTS "${RUNTIME_FILE}"
+            OR IS_DIRECTORY "${RUNTIME_FILE}")
+
+            message(FATAL_ERROR
+                "Visual C++ runtime file not found: ${RUNTIME_FILE}")
+        endif()
+    endforeach()
+endif()
+
 # Validate app-local .NET runtime
 if(NOT IS_DIRECTORY "${DOTNET_RUNTIME_DIRECTORY}")
     message(FATAL_ERROR
@@ -72,7 +91,7 @@ set(BACKUP_DIRECTORY
     "${TEMPLATE_DIRECTORY}.backup")
 
 message(STATUS
-    "Preparing Windows-x64 distribution template")
+    "Preparing Windows-x64 distribution template (${BUILD_CONFIGURATION})")
 
 message(STATUS
     "Template destination: ${TEMPLATE_DIRECTORY}")
@@ -102,6 +121,14 @@ file(COPY
     DESTINATION "${STAGING_DIRECTORY}"
 )
 
+# Copy Visual C++ redistributable runtime
+if("${BUILD_CONFIGURATION}" STREQUAL "Release")
+    file(COPY
+        ${MSVC_RUNTIME_FILES}
+        DESTINATION "${STAGING_DIRECTORY}"
+    )
+endif()
+
 # Copy managed engine framework
 file(COPY
     "${MANAGED_FRAMEWORK_FILE}"
@@ -129,6 +156,33 @@ foreach(DISTRIBUTION_FILE IN ITEMS
             "Failed to stage distribution file: ${FILE_NAME}")
     endif()
 endforeach()
+
+# Validate staged Visual C++ redistributable runtime
+if("${BUILD_CONFIGURATION}" STREQUAL "Release")
+    foreach(RUNTIME_FILE IN LISTS MSVC_RUNTIME_FILES)
+        get_filename_component(
+            FILE_NAME "${RUNTIME_FILE}" NAME)
+
+        if(NOT EXISTS "${STAGING_DIRECTORY}/${FILE_NAME}")
+            message(FATAL_ERROR
+                "Failed to stage Visual C++ runtime file: ${FILE_NAME}")
+        endif()
+    endforeach()
+
+    foreach(RUNTIME_FILE IN ITEMS
+        msvcp140.dll
+        vcruntime140.dll
+        vcruntime140_1.dll
+    )
+        if(NOT EXISTS "${STAGING_DIRECTORY}/${RUNTIME_FILE}")
+            message(FATAL_ERROR
+                "Required Visual C++ runtime file was not staged: ${RUNTIME_FILE}")
+        endif()
+    endforeach()
+
+    message(STATUS
+        "Visual C++ redistributable runtime staged successfully")
+endif()
 
 # Validate staged managed framework
 if(NOT EXISTS "${STAGING_DIRECTORY}/Managed/DreamEngine.dll")
@@ -199,32 +253,4 @@ if(EXISTS "${BACKUP_DIRECTORY}")
 endif()
 
 message(STATUS
-    "Windows-x64 distribution template prepared successfully")
-
-# Synchronize the template to an additional output directory
-if(DEFINED SYNC_OUTPUT_DIRECTORY
-    AND NOT "${SYNC_OUTPUT_DIRECTORY}" STREQUAL "")
-
-    execute_process(
-        COMMAND "${CMAKE_COMMAND}"
-            "-DBUILD_CONFIGURATION=${BUILD_CONFIGURATION}"
-            "-DOUTPUT_DIRECTORY=${SYNC_OUTPUT_DIRECTORY}"
-            "-DGAME_LAUNCHER_FILE=${GAME_LAUNCHER_FILE}"
-            "-DCORE_FILE=${CORE_FILE}"
-            "-DGLFW_FILE=${GLFW_FILE}"
-            "-DASSIMP_FILE=${ASSIMP_FILE}"
-            "-DMANAGED_FRAMEWORK_FILE=${MANAGED_FRAMEWORK_FILE}"
-            "-DDOTNET_RUNTIME_DIRECTORY=${DOTNET_RUNTIME_DIRECTORY}"
-            -P "${CMAKE_CURRENT_LIST_FILE}"
-
-        RESULT_VARIABLE SYNC_RESULT
-    )
-
-    if(NOT "${SYNC_RESULT}" STREQUAL "0")
-        message(FATAL_ERROR
-            "Failed to synchronize distribution template")
-    endif()
-
-    message(STATUS
-        "Distribution template synchronized successfully")
-endif()
+    "Windows-x64 distribution template (${BUILD_CONFIGURATION}) prepared successfully")

@@ -9,7 +9,6 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include "Application.h"
-#include "../Vendors/stb_image.h"
 #include "Loggers/Logger.h"
 #include "Render/OpenGL/OpenGLMesh.h"
 #include "TextureImporter.h"
@@ -162,12 +161,11 @@ std::vector<Texture*> AssimpModelImporter::LoadMaterialTextures(aiMaterial* mat,
     for (unsigned int i = 0; i < mat->GetTextureCount(type); i++)
     {
         aiString pathFromAssimp;
-
         mat->GetTexture(type, i, &pathFromAssimp);
 
         std::string path = m_directory + '/' + std::string(pathFromAssimp.C_Str());
 
-        // is already loaded
+        // Is already loaded
         if (std::ranges::find(m_texturePaths, path) != m_texturePaths.end())
             continue;
 
@@ -180,8 +178,9 @@ std::vector<Texture*> AssimpModelImporter::LoadMaterialTextures(aiMaterial* mat,
             m_texturePaths.emplace_back(path);
         }
         else
-            Logger::LogWarning<AssimpModelImporter>("Failed to load texture from path: " + m_path +
-                                                 ".\r\nstbi failure reason: " + stbi_failure_reason());    
+        {
+            Logger::LogWarning<AssimpModelImporter>("Failed to load texture from path: " + path);
+        }
     }
 
     return textures;

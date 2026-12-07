@@ -94,7 +94,7 @@ Model& ModelSerializer::Deserialize(std::ifstream& stream)
         // Deserialize textures
         for (const auto& jTexture : jMesh["Textures"])
         {
-            Texture* texture = new Texture(nullptr);
+            Texture* texture = new Texture();
             texture->resourceId = jTexture["ResourceId"];
             texture->name = jTexture["Name"];
             texture->type = jTexture["Type"];

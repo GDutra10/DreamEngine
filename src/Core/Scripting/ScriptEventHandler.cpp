@@ -35,15 +35,14 @@ void ScriptEventHandler::ProcessCollisionEvents(EntityManager& entityManager, co
 {
     while (!m_sCollisionEvents.empty())
     {
-        CollisionEvent& event = m_sCollisionEvents.front();
+        const CollisionEvent event = m_sCollisionEvents.front();
         m_sCollisionEvents.pop();
 
         Entity* entityA = entityManager.GetEntityById(event.entityA);
-
         Entity* entityB = entityManager.GetEntityById(event.entityB);
 
         if (entityA == nullptr || entityB == nullptr)
-            return;
+            continue;
 
         // native script
         DispatchToNative(entityA, entityB, event);
@@ -56,6 +55,12 @@ void ScriptEventHandler::ProcessCollisionEvents(EntityManager& entityManager, co
             DispatchToManaged(entityB, entityA, event);
         }
     }
+}
+
+void ScriptEventHandler::Clear()
+{
+    m_sEventIds = {};
+    m_sCollisionEvents = {};
 }
 
 void ScriptEventHandler::DispatchToNative(Entity* owner, Entity* other, const CollisionEvent& event) 

@@ -16,6 +16,7 @@ public:
     static void QueueCollisionEvent(const CollisionEvent& event);
     static void Process();
     static void ProcessCollisionEvents(EntityManager& entityManager, const bool mustProcessManaged);
+    static void Clear();
    private:
     static std::queue<uint32_t> m_sEventIds;
     static std::queue<CollisionEvent> m_sCollisionEvents;

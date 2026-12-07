@@ -180,6 +180,35 @@ const AssetPackHeader& AssetPackReader::GetHeader() const noexcept
     return m_header;
 }
 
+std::vector<ResourceKey> AssetPackReader::GetAssets() const
+{
+    std::vector<ResourceKey> assets;
+    assets.reserve(m_entries.size());
+
+    for (const auto& [key, entry] : m_entries)
+        assets.push_back(key);
+
+    return assets;
+}
+
+std::vector<ResourceKey> AssetPackReader::GetAssets(AssetType type) const
+{
+    std::vector<ResourceKey> assets;
+
+    for (const auto& [key, entry] : m_entries)
+    {
+        if (key.type == type)
+            assets.push_back(key);
+    }
+
+    return assets;
+}
+
+std::size_t AssetPackReader::GetCount() const noexcept
+{
+    return m_entries.size();
+}
+
 bool AssetPackReader::Read(AssetType type, const std::string& resourceId, std::vector<uint8_t>& buffer)
 {
     const auto* entry = Find(type, resourceId);

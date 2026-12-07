@@ -49,7 +49,6 @@ class ResourceController
     void LoadUiContents(const std::vector<std::string>& uiFiles);
     void LoadPrefabs(const std::vector<std::string>& prefabFiles);
     void LoadAudios(const std::vector<std::string>& audioFiles);
-    void AddScripts(const std::vector<ScriptInfo>& scriptInfos);
     void SavePrefab(Entity* entity);
     void UnloadAllResources();
     void ReloadUiComponent(const path uiFile);

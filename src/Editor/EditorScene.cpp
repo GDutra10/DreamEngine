@@ -8,7 +8,6 @@
 #include "Vendors/imgui/imgui_impl_opengl3.h"
 #include "Vendors/imgui/imgui_internal.h"
 #include "Vendors/imgui/ImGuizmo.h"
-#include "Vendors/stb_image.h"
 #include "../Core/Application.h"
 #include "../Core/Loggers/Logger.h"
 #include "../Core/Render/Factories/MeshFactory.h"
@@ -93,9 +92,6 @@ void EditorScene::Initialize()
     // initialize scripts without running them
     m_mustRunManagedScripts = false;
 
-    // configure stb_image to flip loaded texture's on the y-axis
-    stbi_set_flip_vertically_on_load(true);
-
     m_projectController.LoadProjectConfiguration();
 
     // add debug pass in render pipeline
@@ -135,7 +131,19 @@ Camera& EditorScene::GetCamera()
 
 bool EditorScene::ChangeScene(const std::string sceneName)
 {
-    if (m_editorContext.GetSceneData()->path.stem().string() == sceneName)
+    const path projectPath = m_editorContext.GetProjectConfiguration().projectPath;
+    path sceneFilePath = projectPath / sceneName;
+
+    if (!std::filesystem::is_regular_file(sceneFilePath))
+    {
+        Logger::LogWarning<EditorScene>("Scene '" + sceneName + "' not found!");
+
+        return false;
+    }
+
+    const path currentScenePath = m_editorContext.GetSceneData()->path;
+
+    if (std::filesystem::equivalent(currentScenePath, sceneFilePath))
     {
         Logger::LogWarning<EditorScene>("The scene '" + sceneName + "' is already loaded.");
 
@@ -144,36 +152,9 @@ bool EditorScene::ChangeScene(const std::string sceneName)
 
     Logger::LogTrace<EditorScene>("Changing scene to '" + sceneName + "'.");
 
-    const path currentDirectory = m_editorContext.GetProjectConfiguration().projectPath;
-    const vector<std::string> sceneFiles = Helpers::FileHelper::GetFilesWithExtension(currentDirectory, EDITOR_DEFAULT_SCENE_FILE_EXTENSION);
-    path sceneFilePath;
+    m_sceneController.LoadSceneData(sceneFilePath, true);
 
-    for (const std::string& sceneFile : sceneFiles)
-    {
-        if (const auto filePath = path(sceneFile); filePath.stem().string() == sceneName)
-        {
-            sceneFilePath = filePath;
-            break;
-        }
-    }
-
-    if (!sceneFilePath.empty())
-    {
-        EntityManager* entityManager = this->GetEntityManager();
-        std::vector<Entity*> entities = entityManager->GetEntities();
-
-        /*for (Entity* entity : entities)
-            entityManager->RemoveEntity(entity); */   
-        //entityManager->Reset();
-
-        m_sceneController.LoadSceneData(sceneFilePath, true);
-
-        return true;
-    }
-
-    Logger::LogWarning<EditorScene>("Scene '" + sceneName + "' not found!");
-
-    return false;
+    return true;
 }
 
 ProjectConfiguration& EditorScene::GetProjectConfiguration() const
@@ -273,18 +254,6 @@ void EditorScene::DrawMenuBar()
             }
             ImGui::EndMenu();
         }
-        if (ImGui::BeginMenu("Assets", projectConfiguration.isLoaded))
-        {
-            if (ImGui::MenuItem("Recompile Scripts"))
-                m_scriptController.ReloadScripts();
-
-            //if (ImGui::MenuItem("Recompile UIs"))
-            //{
-            //    // TODO:
-            //}
-
-            ImGui::EndMenu();
-        }
         if (ImGui::BeginMenu("View"))
         {
             if (ImGui::MenuItem("Default"))
@@ -315,14 +284,12 @@ void EditorScene::DrawMenuBar()
         }
         if (ImGui::BeginMenu("Build", projectConfiguration.isLoaded))
         {
-            if (ImGui::MenuItem("Generate Asset Package"))
-            {
-                m_projectController.GenerateAssetPackage();
-            }
+            if (ImGui::MenuItem("Recompile Scripts"))
+                m_scriptController.ReloadScripts();
 
             ImGui::Separator();
 
-            if (ImGui::MenuItem("Export Game..."))
+            if (ImGui::MenuItem("Export Game"))
             {
                 mustOpenGameExportModal = true;
             }

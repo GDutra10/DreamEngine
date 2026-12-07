@@ -15,6 +15,11 @@ internal static class CommandQueue
         _commands.Add(command);
     }
 
+    public static void Clear()
+    {
+        _commands.Clear();
+    }
+
     public static void Process()
     {
         foreach (var command in _commands)

@@ -7,8 +7,10 @@
 #include "../../EditorDefine.h"
 #include "../../Helpers/FileHelper.h"
 #include "../../Core/Loggers/Logger.h"
+#include "../../Core/Inputs/Input.h"
 
 using namespace DreamEngine::Core::Loggers;
+using namespace DreamEngine::Core::Inputs;
 using namespace DreamEngine::Editor::UI::Windows;
 using namespace DreamEngine::Editor::Helpers;
 using namespace DreamEngine::Editor::Controllers;

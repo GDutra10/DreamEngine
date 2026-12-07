@@ -1,8 +1,11 @@
 #include "Scene.h"
 
+#include <unordered_map>
+
 #include "Application.h"
 #include "ECS/Components/CameraComponent.h"
 #include "ECS/Components/DirectionalLightComponent.h"
+#include "ECS/Components/ChildrenComponent.h"
 #include "ECS/Components/ScriptComponent.h"
 #include "ECS/Components/NativeScriptComponent.h"
 #include "ECS/Components/UiComponent.h"
@@ -42,6 +45,42 @@ void Scene::SetShowCursor(const bool showCursor)
 void Scene::SetMainCameraEntity(Entity* entity)
 {
     m_pMainCameraEntity = entity;
+}
+
+void Scene::ApplyDefinition(const SceneDefinition& definition)
+{
+    Logger::LogTrace<Scene>("Start");
+
+    m_pMainCameraEntity = nullptr;
+
+    // Background color
+    m_pBackgroundColor->red = definition.backgroundColor.red;
+    m_pBackgroundColor->green = definition.backgroundColor.green;
+    m_pBackgroundColor->blue = definition.backgroundColor.blue;
+    m_pBackgroundColor->alpha = definition.backgroundColor.alpha;
+
+    // Global light transform
+    const auto& globalLight = definition.globalLight;
+    m_pGlobalLight->transform.SetPosition({globalLight.transform.position.x, globalLight.transform.position.y, globalLight.transform.position.z});
+    m_pGlobalLight->transform.SetScale({globalLight.transform.scale.x, globalLight.transform.scale.y, globalLight.transform.scale.z});
+    m_pGlobalLight->transform.SetRotation({globalLight.transform.rotation.x, globalLight.transform.rotation.y, globalLight.transform.rotation.z});
+
+    // Global light properties
+    auto& directionalLight = m_pGlobalLight->directionalLight;
+    directionalLight.color.red = globalLight.directionalLight.color.red;
+    directionalLight.color.green = globalLight.directionalLight.color.green;
+    directionalLight.color.blue = globalLight.directionalLight.color.blue;
+    directionalLight.color.alpha = globalLight.directionalLight.color.alpha;
+    directionalLight.specular.x = globalLight.directionalLight.specular.x;
+    directionalLight.specular.y = globalLight.directionalLight.specular.y;
+    directionalLight.specular.z = globalLight.directionalLight.specular.z;
+    directionalLight.influence = globalLight.directionalLight.influence;
+
+    // Entities
+    const std::vector<Entity*> entities = CreateEntities(definition);
+    SetParentAndChildren(definition, entities);
+
+    Logger::LogTrace<Scene>("Finish");
 }
 
 int Scene::InstantiatePrefab(const char* resourceId, glm::vec3 position)
@@ -184,6 +223,7 @@ void Scene::Unload()
 {
     UiManager::RemoveContents();
     AudioSystem::Instance().StopAll();
+    ScriptEventHandler::Clear();
 
     delete m_pEntityManager;
     delete m_pResourceManager;
@@ -262,4 +302,75 @@ void Scene::SetMustRunScriptComponents(const bool val)
         m_mustRecreateEntitiesInScriptEngine = true;
 
     m_mustRunManagedScripts = val;
+}
+
+std::vector<Entity*> Scene::CreateEntities(const SceneDefinition& definition)
+{
+    std::vector<Entity*> entities;
+    entities.reserve(definition.entities.size());
+
+    for (const EntityDefinition& entityDefinition : definition.entities)
+    {
+        Entity* entity = m_pEntityManager->AddEntity(entityDefinition.tag);
+        entity->SetIdentifier(entityDefinition.identifier);
+        entity->ApplyDefinition(entityDefinition);
+
+        entities.push_back(entity);
+    }
+
+    return entities;
+}
+
+void Scene::SetParentAndChildren(const SceneDefinition& definition, const std::vector<Entity*>& entities)
+{
+    std::unordered_map<std::string, Entity*> entitiesByIdentifier;
+    entitiesByIdentifier.reserve(entities.size());
+
+    for (Entity* entity : entities)
+        entitiesByIdentifier.emplace(entity->GetIdentifier(), entity);
+
+    for (const EntityDefinition& entityDefinition : definition.entities)
+    {
+        const auto entityIt = entitiesByIdentifier.find(entityDefinition.identifier);
+
+        if (entityIt == entitiesByIdentifier.end())
+            continue;
+
+        Entity* entity = entityIt->second;
+        const auto& components = entityDefinition.components;
+
+        // Main camera
+        if (entityDefinition.identifier == definition.mainCameraEntityIdentifier)
+            SetMainCameraEntity(entity);
+
+        // Parent
+        ParentComponent& parent = entity->GetComponent<ParentComponent>();
+        parent.has = !components.parent.parentIdentifier.empty();
+        parent.parent = nullptr;
+
+        if (parent.has)
+        {
+            const auto parentIt = entitiesByIdentifier.find(components.parent.parentIdentifier);
+
+            if (parentIt != entitiesByIdentifier.end())
+                parent.parent = parentIt->second;
+        }
+
+        // Children
+        ChildrenComponent& children = entity->GetComponent<ChildrenComponent>();
+        children.has = !components.children.childIdentifiers.empty();
+        children.children.clear();
+        children.children.reserve(components.children.childIdentifiers.size());
+
+        if (children.has)
+        {
+            for (const std::string& childIdentifier : components.children.childIdentifiers)
+            {
+                const auto childIt = entitiesByIdentifier.find(childIdentifier);
+
+                if (childIt != entitiesByIdentifier.end() && childIt->second != entity)
+                    children.children.push_back(childIt->second);
+            }
+        }
+    }
 }

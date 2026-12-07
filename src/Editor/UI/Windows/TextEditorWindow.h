@@ -5,6 +5,7 @@
 #include <filesystem>
 
 #include "BaseWindow.h"
+#include "../../../Core/Inputs/Input.h"
 #include "../../Vendors/ImGuiColorTextEdit/TextEditor.h"
 #include "../../Controllers/ResourceController.h"
 

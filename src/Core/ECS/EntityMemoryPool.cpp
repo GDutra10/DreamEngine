@@ -100,7 +100,10 @@ void EntityMemoryPool::RemoveEntity(const size_t entityId)
     nativeComponent.has = false;
     
     if (nativeComponent.script != nullptr)
+    {
         delete nativeComponent.script;
+        nativeComponent.script = nullptr;
+    }
 }
 
 EntityMemoryPool::EntityMemoryPool(size_t maxEntities) : m_numEntities(maxEntities)

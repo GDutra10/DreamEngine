@@ -3,6 +3,7 @@ using DreamEngine.Scripting;
 using DreamEngine.Sync.Data;
 using System.Globalization;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using Component = DreamEngine.ECS.Components.Component;
 
 namespace DreamEngine.ECS;
@@ -30,7 +31,7 @@ public class Entity
     internal readonly HashSet<Component> _components = [];
     internal EntityData _entityData;
     internal bool MustProcessCommandsNextUpdate { get; set; }
-
+    internal IntPtr? ScriptHandle { get; set; }
     internal uint Id { get; set; }
 
     internal Entity() 
@@ -102,5 +103,16 @@ public class Entity
     internal ref EntityData GetEntityData()
     {
         return ref _entityData;
+    }
+
+    internal void ReleaseScript()
+    {
+        if (ScriptHandle is not null && ScriptHandle != IntPtr.Zero)
+        {
+            GCHandle.FromIntPtr(ScriptHandle.Value).Free();
+            ScriptHandle = IntPtr.Zero;
+        }
+
+        Script = null;
     }
 }

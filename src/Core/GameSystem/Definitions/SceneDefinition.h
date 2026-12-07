@@ -5,10 +5,10 @@
 #include <map>
 #include <string>
 #include <vector>
+
 #include "EntityDefinition.h"
 #include "ColorDefinition.h"
 #include "GlobalLightDefinition.h"
-#include <Application.h>
 
 namespace DreamEngine::Core::GameSystem::Definitions
 {

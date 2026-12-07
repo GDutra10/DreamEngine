@@ -1,17 +1,13 @@
 #include "Game.h"
 
+#include "../Audio/Backends/MiniaudioBackend.h"
 #include "../Loggers/Logger.h"
 #include "../Systems/AudioSystem.h"
-#include "../Audio/Backends/MiniaudioBackend.h"
 
 using namespace DreamEngine::Core::GameSystem;
 using namespace DreamEngine::Core::Loggers;
 
-Game::Game(const int width, const int height, const std::string& path, std::map<std::string, Scene*> scenes) : 
-    width(width),
-    height(height),
-    path(path),
-    m_scenes(std::move(scenes))
+Game::Game(const int width, const int height, const std::string& path, std::map<std::string, Scene*> scenes) : width(width), height(height), path(path), m_scenes(std::move(scenes))
 {
     auto* audioBackend = new DreamEngine::Core::Audio::Backends::MiniaudioBackend();
 
@@ -38,17 +34,13 @@ bool Game::ChangeActiveScene(const std::string& sceneName)
 {
     if (const auto it = m_scenes.find(sceneName); it != m_scenes.end())
     {
-        if (m_activeScene != nullptr)
-            m_activeScene->Unload();
-
-        m_activeScene = it->second;
-        m_activeScene->Initialize();
+        m_pendingScene = it->second;
 
         return true;
     }
-    
+
     Logger::LogWarning<Game>("Scene '" + sceneName + "' not found");
-    
+
     return false;
 }
 
@@ -64,4 +56,19 @@ bool Game::SetStartupScene(const std::string& sceneId)
     m_startupSceneId = sceneId;
 
     return true;
+}
+
+void Game::ProcessPendingSceneChange()
+{
+    if (m_pendingScene == nullptr)
+        return;
+
+    Scene* nextScene = m_pendingScene;
+    m_pendingScene = nullptr;
+
+    if (m_activeScene != nullptr)
+        m_activeScene->Unload();
+
+    m_activeScene = nextScene;
+    m_activeScene->Initialize();
 }

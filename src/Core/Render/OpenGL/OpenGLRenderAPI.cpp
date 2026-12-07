@@ -1,7 +1,9 @@
 #include "OpenGLRenderAPI.h"
 
 #include <iostream>
+#include <memory>
 
+#include "OpenGLTexture.h"
 #include "OpenGLMesh.h"
 #include "OpenGLShader.h"
 #include "OpenGLFrameBuffer.h"
@@ -76,43 +78,75 @@ Shader* OpenGLRenderAPI::CreateShader(const std::string name, const std::string&
 
 Texture* OpenGLRenderAPI::CreateTexture(unsigned char* data, int width, int height, int nrChannels)
 {
-    Texture* texture = new Texture(data);
+    if (data == nullptr || width <= 0 || height <= 0)
+    {
+        Loggers::Logger::LogError<OpenGLRenderAPI>("Invalid texture data");
+
+        return nullptr;
+    }
+
+    GLenum format;
+
+    switch (nrChannels)
+    {
+        case 1:
+            format = GL_RED;
+            break;
+
+        case 2:
+            format = GL_RG;
+            break;
+
+        case 3:
+            format = GL_RGB;
+            break;
+
+        case 4:
+            format = GL_RGBA;
+            break;
+
+        default:
+            Loggers::Logger::LogError<OpenGLRenderAPI>("Unsupported texture channel count");
+
+            return nullptr;
+    }
+
+    auto texture = std::make_unique<OpenGLTexture>();
 
     glGenTextures(1, &texture->id);
 
-    // load texture
-    if (data)
+    if (texture->id == 0)
     {
-        GLenum format;
-        if (nrChannels == 1)
-            format = GL_RED;
-        else if (nrChannels == 3)
-            format = GL_RGB;
-        else  // if (nrChannels == 4)
-            format = GL_RGBA;
+        Loggers::Logger::LogError<OpenGLRenderAPI>("Could not generate texture");
 
-        glBindTexture(GL_TEXTURE_2D, texture->id);
-
-        // set the texture wrapping parameters
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);  // set texture wrapping to GL_REPEAT (default wrapping method)
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-
-        // set texture filtering parameters
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-        glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
-        glGenerateMipmap(GL_TEXTURE_2D);
-
-        // unbind texture
-        glBindTexture(GL_TEXTURE_2D, 0);
-
-        return texture;
+        return nullptr;
     }
 
-    Loggers::Logger::LogError<OpenGLRenderAPI>("Failed to load texture");
+    glBindTexture(GL_TEXTURE_2D, texture->id);
 
-    return nullptr;
+    // Texture wrapping
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+
+    // Texture filtering
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    // STB produces tightly packed image rows
+    GLint previousAlignment;
+    glGetIntegerv(GL_UNPACK_ALIGNMENT, &previousAlignment);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+    // Upload texture
+    glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
+
+    glGenerateMipmap(GL_TEXTURE_2D);
+
+    // Restore OpenGL state
+    glPixelStorei(GL_UNPACK_ALIGNMENT, previousAlignment);
+    glBindTexture(GL_TEXTURE_2D, 0);
+
+    return texture.release();
 }
 
 Mesh* OpenGLRenderAPI::CreateMesh(const std::vector<Vertex>& vertices, const std::vector<unsigned int>& indices, const std::vector<Texture*>& textures)

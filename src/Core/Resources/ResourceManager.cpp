@@ -4,13 +4,38 @@
 
 using namespace DreamEngine::Core::Resources;
 using namespace DreamEngine::Core::Helpers;
-
+using namespace DreamEngine::Core::AssetManagement;
+using namespace DreamEngine::Core::IO::Packaging;
 
 ResourceManager& ResourceManager::Instance()
 {
     static ResourceManager globalResourceManager;
 
     return globalResourceManager;
+}
+
+void ResourceManager::SetAssetLoader(IAssetLoader* assetLoader)
+{
+    m_assetLoader = assetLoader;
+}
+
+template <typename T>
+T* ResourceManager::GetOrLoadResource(const std::string& resourceId, AssetType type, const std::map<std::string, T*>& resources)
+{
+    auto it = resources.find(resourceId);
+
+    if (it != resources.end())
+        return it->second;
+
+    if (m_assetLoader == nullptr || resourceId.empty())
+        return nullptr;
+
+    if (!m_assetLoader->Load({type, resourceId}))
+        return nullptr;
+
+    it = resources.find(resourceId);
+
+    return it != resources.end() ? it->second : nullptr;
 }
 
 void ResourceManager::AddShader(Shader* shader)
@@ -90,12 +115,12 @@ void ResourceManager::AddFont(const std::string& resourceId, Font* font)
     font->resourceId = resourceId;
 }
 
-void ResourceManager::AddPrefab(Prefab* prefab) 
+void ResourceManager::AddPrefab(Prefab* prefab)
 {
     AddPrefab(GUIDHelper::GenerateGUID(), prefab);
 }
 
-void ResourceManager::AddPrefab(const std::string& resourceId, Prefab* prefab) 
+void ResourceManager::AddPrefab(const std::string& resourceId, Prefab* prefab)
 {
     m_prefabs.try_emplace(resourceId, prefab);
     prefab->resourceId = resourceId;
@@ -176,71 +201,36 @@ void ResourceManager::RemoveAudio(const AudioClip* audio)
 
 Shader* ResourceManager::GetShader(const std::string& resourceId)
 {
-    auto it = m_shaders.find(resourceId);
-
-    if (it != m_shaders.end())
-    {
-        return it->second;
-    }
-
-    return nullptr;
+    return GetOrLoadResource(resourceId, AssetType::Shader, m_shaders);
 }
 
 Material* ResourceManager::GetMaterial(const std::string& resourceId)
 {
-    auto it = m_materials.find(resourceId);
-
-    if (it != m_materials.end())
-    {
-        return it->second;
-    }
-
-    return nullptr; 
+    return GetOrLoadResource(resourceId, AssetType::Material, m_materials);
 }
 
 Texture* ResourceManager::GetTexture(const std::string& resourceId)
 {
-    auto it = m_textures.find(resourceId);
-
-    if (it != m_textures.end())
-    {
-        return it->second;
-    }
-
-    return nullptr;
+    return GetOrLoadResource(resourceId, AssetType::Texture, m_textures);
 }
 
 Mesh* ResourceManager::GetMesh(const std::string& resourceId)
 {
-    auto it = m_meshes.find(resourceId);
-
-    if (it != m_meshes.end())
-    {
-        return it->second;
-    }
-
-    return nullptr;
+    return GetOrLoadResource(resourceId, AssetType::Mesh, m_meshes);
 }
 
 Script* ResourceManager::GetScript(const std::string& resourceId)
 {
     auto it = m_scripts.find(resourceId);
 
-    if (it != m_scripts.end())
-    {
-        return it->second;
-    }
-
-    return nullptr;
+    return it != m_scripts.end() ? it->second : nullptr;
 }
 
 Script* ResourceManager::GetScript(const std::string& className, const std::string& assemblyName)
 {
     for (auto& [resourceId, script] : m_scripts)
     {
-        if (script != nullptr && 
-            script->GetClassName() == className && 
-            script->GetAssemblyName() == assemblyName)
+        if (script != nullptr && script->GetClassName() == className && script->GetAssemblyName() == assemblyName)
         {
             return script;
         }
@@ -251,50 +241,22 @@ Script* ResourceManager::GetScript(const std::string& className, const std::stri
 
 UiContent* ResourceManager::GetUiContent(const std::string& resourceId)
 {
-    auto it = m_uiContents.find(resourceId);
-
-    if (it != m_uiContents.end())
-    {
-        return it->second;
-    }
-
-    return nullptr;
+    return GetOrLoadResource(resourceId, AssetType::UI, m_uiContents);
 }
 
 Font* ResourceManager::GetFont(const std::string& resourceId)
 {
-    auto it = m_fonts.find(resourceId);
-
-    if (it != m_fonts.end())
-    {
-        return it->second;
-    }
-
-    return nullptr;
+    return GetOrLoadResource(resourceId, AssetType::Font, m_fonts);
 }
 
-Prefab* ResourceManager::GetPrefab(const std::string& resourceId) 
+Prefab* ResourceManager::GetPrefab(const std::string& resourceId)
 {
-    auto it = m_prefabs.find(resourceId);
-
-    if (it != m_prefabs.end())
-    {
-        return it->second;
-    }
-
-    return nullptr;
+    return GetOrLoadResource(resourceId, AssetType::Prefab, m_prefabs);
 }
 
 AudioClip* ResourceManager::GetAudio(const std::string& resourceId)
 {
-    auto it = m_audios.find(resourceId);
-
-    if (it != m_audios.end())
-    {
-        return it->second;
-    }
-
-    return nullptr;
+    return GetOrLoadResource(resourceId, AssetType::Audio, m_audios);
 }
 
 std::map<std::string, Shader*>& ResourceManager::GetShaders()

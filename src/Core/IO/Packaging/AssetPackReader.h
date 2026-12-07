@@ -6,6 +6,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <cstddef>
 
 #include "../BinaryReader.h"
 #include "AssetPackEntry.h"
@@ -34,6 +35,10 @@ class CORE_API AssetPackReader final
     const AssetPackEntry* Find(AssetType type, const std::string& resourceId) const;
     bool Read(AssetType type, const std::string& resourceId, std::vector<uint8_t>& buffer);
     const AssetPackHeader& GetHeader() const noexcept;
+
+    std::vector<ResourceKey> GetAssets() const;
+    std::vector<ResourceKey> GetAssets(AssetType type) const;
+    std::size_t GetCount() const noexcept;
 
    private:
     bool ReadHeader();

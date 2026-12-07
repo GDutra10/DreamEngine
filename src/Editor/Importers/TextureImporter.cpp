@@ -1,29 +1,21 @@
 #include "TextureImporter.h"
 
-#include "Application.h"
-#include "../Vendors/stb_image.h"
+#include "Resources/TextureLoader.h"
 
-using namespace DreamEngine;
-using namespace DreamEngine::Core;
 using namespace DreamEngine::Core::Render;
-using namespace DreamEngine::Editor;
+using namespace DreamEngine::Core::Resources;
 using namespace DreamEngine::Editor::Importers;
 
 Texture* TextureImporter::Import(std::string const& path, const char* fileName, TextureType& textureType)
 {
-    Texture* texture = nullptr;
-    int width, height, nrComponents;
-    unsigned char* data = stbi_load(path.c_str(), &width, &height, &nrComponents, 0);
+    Texture* texture = TextureLoader::Load(path, true);
 
-    if (data != nullptr)
-    {
-        texture = Application::Instance().GetRenderAPI()->CreateTexture(data, width, height, nrComponents);
-        texture->type = textureType;
-        texture->name = fileName;
-        texture->path = path;
+    if (texture == nullptr)
+        return nullptr;
 
-        stbi_image_free(data);
-    }
+    texture->type = textureType;
+    texture->name = fileName;
+    texture->path = path;
 
     return texture;
 }

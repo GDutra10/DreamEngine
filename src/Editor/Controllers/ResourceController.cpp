@@ -603,59 +603,6 @@ void ResourceController::LoadAudios(const std::vector<std::string>& audioFiles)
     }
 }
 
-void ResourceController::AddScripts(const std::vector<ScriptInfo>& scriptInfos)
-{
-    Logger::LogTrace<ResourceController>("Start");
-
-    const std::map<std::string, Script*>& scripts = ResourceManager::Instance().GetScripts();
-
-    Logger::LogTrace<ResourceController>("Adding new Scripts");
-
-    // Add if not exists
-    for (const auto& scriptInfo : scriptInfos)
-    {
-        auto it = ranges::find_if(scripts, [&scriptInfo](const pair<const string, Script*>& pair)
-        { 
-                return scriptInfo.AssemblyName == pair.second->GetAssemblyName() && 
-                    scriptInfo.Name == pair.second->GetClassName(); 
-        });
-
-        if (it == scripts.end())
-        {
-            std::string nameStr = scriptInfo.Name;
-            size_t dotPos = nameStr.find('.');
-            nameStr = (dotPos != std::string::npos) ? nameStr.substr(dotPos + 1) : nameStr;
-            Script* newScript = new Script(scriptInfo.Name, scriptInfo.AssemblyName);
-            newScript->name = nameStr;
-            ResourceManager::Instance().AddScript(scriptInfo.Name, newScript);
-        }
-    }
-
-    std::vector<Script*> scriptToRemove;
-
-    Logger::LogTrace<ResourceController>("Removing remaining Scripts that not exists anymore");
-
-    // Remove if not exists
-    for (const auto& [id, pScript] : scripts)
-    {
-        auto it = ranges::find_if(scriptInfos, [&pScript](const ScriptInfo& scriptInfo) 
-        { 
-            return scriptInfo.AssemblyName == pScript->GetAssemblyName() &&
-                scriptInfo.Name == pScript->GetClassName(); 
-        });
-
-        if (it == scriptInfos.end())
-        {
-            scriptToRemove.push_back(pScript);
-        }
-    }
-
-    for (const Script* script : scriptToRemove)
-        ResourceManager::Instance().RemoveScript(script);
-
-    Logger::LogTrace<ResourceController>("Finish");
-}
-
 void ResourceController::SavePrefab(Entity* entity)
 {
     Logger::LogTrace<ResourceController>("Saving entity as prefab -> " + std::to_string(entity->GetId()));

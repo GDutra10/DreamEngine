@@ -65,6 +65,11 @@ add_library (Core SHARED
 	"AssetManagement/IAssetRegistry.h"
 	"AssetManagement/EntityDependencyCollector.h"
 	"AssetManagement/EntityDependencyCollector.cpp"
+	"AssetManagement/RuntimeAssetRegistry.h"
+	"AssetManagement/RuntimeAssetRegistry.cpp"
+	"AssetManagement/IAssetLoader.h"
+	"AssetManagement/RuntimeAssetLoader.h"
+	"AssetManagement/RuntimeAssetLoader.cpp"
 
 	"ECS/Entity.h"
 	"ECS/Entity.cpp"
@@ -211,11 +216,15 @@ add_library (Core SHARED
 	"Render/RenderViewProvider.h"
 	"Render/RenderViewProvider.cpp"
 	"Render/RenderPass.h"
+	"Render/OpenGL/OpenGLTexture.h"
+	"Render/OpenGL/OpenGLTexture.cpp"
 
 	"Resources/Resource.h"
 	"Resources/ResourceManager.h"
 	"Resources/ResourceManager.cpp"
 	"Resources/Font.h"
+	"Resources/TextureLoader.h"
+	"Resources/TextureLoader.cpp"
 	
 	"Scripting/coreclrhost.h"
 	"Scripting/NativeScript.h"
@@ -228,6 +237,8 @@ add_library (Core SHARED
 	"Scripting/ScriptEventHandler.h"
 	"Scripting/ScriptEventHandler.cpp"
 	"Scripting/ScriptEngineOptions.h"
+	"Scripting/ScriptRegistry.h"
+	"Scripting/ScriptRegistry.cpp"
 	
 	"Serializers/AudioClipSerializer.h"
 	"Serializers/AudioClipSerializer.cpp"
@@ -277,6 +288,9 @@ add_library (Core SHARED
 	"UI/RmlUI/RmlUiInstance.h"
 	"UI/UiInstance.h"
 	"UI/RmlUI/RmlClickListener.h"
+
+	"Vendors/stb_image.h"
+	"Vendors/stb_image.cpp"
 
 	"WindowConfiguration.h"
 	)

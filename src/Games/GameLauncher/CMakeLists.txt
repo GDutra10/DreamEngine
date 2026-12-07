@@ -1,10 +1,19 @@
 add_executable(GameLauncher
     "main.cpp"
     
-    "BootstrapScene.h"
-    "BootstrapScene.cpp"  
-    
-    "LauncherExports.cpp")
+    "LauncherExports.cpp"
+    "RuntimeScene.h"
+    "RuntimeScene.cpp")
+
+    if(WIN32 AND MSVC)
+    set_target_properties(GameLauncher PROPERTIES
+        WIN32_EXECUTABLE "$<CONFIG:Release>"
+    )
+
+    target_link_options(GameLauncher PRIVATE
+        "$<$<CONFIG:Release>:/ENTRY:mainCRTStartup>"
+    )
+endif()
 
 add_dependencies(GameLauncher 
     CSharpCore

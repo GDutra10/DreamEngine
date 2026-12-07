@@ -27,8 +27,6 @@ class ProjectController
 
     void LoadProjectConfiguration(ProjectConfiguration& projectConfiguration);
 
-    void GenerateAssetPackage();
-
     Shipment::GameExportResult ExportGame(const GameExportConfiguration& configuration);
 
    private:

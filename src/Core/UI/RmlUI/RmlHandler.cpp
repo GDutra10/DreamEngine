@@ -149,12 +149,12 @@ void RmlHandler::Shutdown()
     ShutdownInterfaces();
 }
 
-void RmlHandler::AddFont(Font* font)
+bool RmlHandler::AddFont(Font* font)
 {
-    const bool isFontOk = Rml::LoadFontFace(font->data, "", Rml::Style::FontStyle::Normal);
+    if (font == nullptr || font->data.empty())
+        return false;
 
-    if (!isFontOk)
-        Loggers::Logger::LogWarning<RmlHandler>("Rml font load failed -> " + font->path);
+    return Rml::LoadFontFace(font->data, "", Rml::Style::FontStyle::Normal);
 }
 
 void RmlHandler::Set(UiInstance* instance, const std::string prop, std::string& value)

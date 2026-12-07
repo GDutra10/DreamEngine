@@ -1,4 +1,5 @@
-﻿using DreamEngine.Core;
+﻿using DreamEngine.Commands;
+using DreamEngine.Core;
 using DreamEngine.ECS;
 using DreamEngine.Managers;
 using DreamEngine.Scripting;
@@ -28,7 +29,10 @@ internal static class SceneSynchronizer
         scene.environment.LightIntensity = sceneData.globalLightIntensity;
 
         if (sceneData.mustRecreateEntities == 1)
-            scene.Entities.Clear();
+        {
+            CommandQueue.Clear();
+            scene.ClearEntities();
+        }
 
         var aliveIds = new HashSet<uint>();
 
@@ -64,7 +68,10 @@ internal static class SceneSynchronizer
             .ToList();
 
         foreach (var id in toRemove)
+        {
+            scene.Entities[id].ReleaseScript();
             scene.Entities.Remove(id);
+        }
 
         if (sceneData.mainCameraEntityId != 0)
             scene.CameraEntity = scene.Entities[sceneData.mainCameraEntityId];
@@ -79,6 +86,7 @@ internal static class SceneSynchronizer
             if (ptr == IntPtr.Zero)
                 return;
 
+            entity.ScriptHandle = ptr;
             entity.Script = (Script)GCHandle.FromIntPtr(ptr).Target!;
             entity.Script.Initialize(entity);
         }

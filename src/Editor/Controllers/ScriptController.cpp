@@ -7,10 +7,12 @@
 #include "../../Core/Application.h"
 #include "../../Core/Loggers/Logger.h"
 #include "../../Core/ECS/Components/ScriptComponent.h"
+#include "../../Core/Scripting/ScriptRegistry.h"
 
 using namespace DreamEngine::Core;
 using namespace DreamEngine::Core::ECS::Components;
 using namespace DreamEngine::Core::Loggers;
+using namespace DreamEngine::Core::Scripting;
 using namespace DreamEngine::Editor::Controllers;
 
 DreamEngine::Editor::Controllers::ScriptController::ScriptController(EditorContext& editorContext, ResourceController& resourceController) 
@@ -46,7 +48,7 @@ void ScriptController::ReloadScripts()
 
     const auto scriptInfo = scriptEngine->GetClassInfoList();
 
-    m_resourceController.AddScripts(scriptInfo);
+    ScriptRegistry::Synchronize(scriptInfo);
 
     Logger::LogTrace<ScriptController>("Finish");
 }

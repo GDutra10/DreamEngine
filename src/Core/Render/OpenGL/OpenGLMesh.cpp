@@ -21,16 +21,6 @@ OpenGLMesh::~OpenGLMesh()
     glDeleteVertexArrays(1, &VAO);
     glDeleteBuffers(1, &m_VBO);
     glDeleteBuffers(1, &m_EBO);
-
-    // If textures are owned by this class, delete them as well
-    for (Texture* texture : textures)
-    {
-        if (texture != nullptr)
-        {
-            glDeleteTextures(1, &texture->id);
-            delete texture;  // Assuming textures are dynamically allocated
-        }
-    }
 }
 
 void OpenGLMesh::Draw(Shader& shader)
