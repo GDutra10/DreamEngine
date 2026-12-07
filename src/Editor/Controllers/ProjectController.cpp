@@ -21,11 +21,11 @@
 #include "IO/File.h"
 #include "Render/Factories/MeshFactory.h"
 #include "Resources/ResourceManager.h"
+#include "Resources/TextureLoader.h"
 #include "Platform/Platform.h"
 
-#include "../Vendors/stb_image.h"
-
 using namespace DreamEngine::Core::Loggers;
+using namespace DreamEngine::Core::Resources;
 using namespace DreamEngine::Editor::Controllers;
 using namespace DreamEngine::Editor::Helpers;
 using namespace DreamEngine::Editor::Serializers;
@@ -160,35 +160,6 @@ void ProjectController::LoadProjectConfiguration(ProjectConfiguration& projectCo
     Loggers::Logger::LogTrace<ProjectController>("Loading project configuration -> Finish");
 }
 
-void ProjectController::GenerateAssetPackage()
-{
-    const auto& projectConfiguration = m_editorContext.GetProjectConfiguration();
-
-    if (!projectConfiguration.isLoaded)
-    {
-        Logger::LogError<ProjectController>("No project is currently loaded");
-
-        return;
-    }
-
-    try
-    {
-        const auto executableDirectory = Core::Platform::Platform::GetExecutableDirectory();
-
-        const auto defaultAssetsPath = executableDirectory / EDITOR_DEFAULT_ASSETS_DIRECTORY;
-
-        const auto outputPath = std::filesystem::path(projectConfiguration.projectPath) / "Build" / EDITOR_SHIPMENT_PACKAGE_FILENAME;
-
-        ProjectPackager packager;
-
-        packager.Package(projectConfiguration, defaultAssetsPath, outputPath, nullptr);
-    }
-    catch (const std::exception& exception)
-    {
-        Logger::LogError<ProjectController>("Could not generate asset package: " + std::string(exception.what()));
-    }
-}
-
 GameExportResult ProjectController::ExportGame(const GameExportConfiguration& configuration)
 {
     try
@@ -242,15 +213,13 @@ void ProjectController::LoadDefaultResources()
     ResourceManager::Instance().AddMaterial(DEFAULT_MATERIAL_NAME, material);
 
     // add default texture
-    int width, height, nrChannels;
-    unsigned char* data = stbi_load("Assets/Textures/defaulttexture.jpg", &width, &height, &nrChannels, 0);
-    Texture* texture = Core::Application::Instance().GetRenderAPI()->CreateTexture(data, width, height, nrChannels);
-    texture->name = DEFAULT_TEXTURE_NAME;
-    stbi_image_free(data);
+    Texture* texture = TextureLoader::Load("Assets/Textures/defaulttexture.jpg", true);
 
     if (texture != nullptr)
     {
-        texture->type = Diffuse;
+        texture->name = DEFAULT_TEXTURE_NAME;
+        texture->type = TextureType::Diffuse;
+
         ResourceManager::Instance().AddTexture(DEFAULT_TEXTURE_NAME, texture);
     }
 

@@ -2,6 +2,7 @@
 
 #include "../../Vendors/imgui/imgui.h"
 #include "Loggers/Logger.h"
+#include "../../../Core/UI/UiManager.h"
 
 using namespace DreamEngine::Editor::UI::Windows;
 

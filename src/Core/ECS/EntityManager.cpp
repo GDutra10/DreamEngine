@@ -13,6 +13,21 @@ EntityManager::EntityManager(): m_totalEntities(0)
 	EntityMemoryPool::Instance();
 }
 
+EntityManager::~EntityManager()
+{
+    for (Entity* entity : m_entities)
+    {
+        EntityMemoryPool::Instance().RemoveEntity(entity->GetId());
+        delete entity;
+    }
+
+    for (Entity* entity : m_entitiesToAdd)
+    {
+        EntityMemoryPool::Instance().RemoveEntity(entity->GetId());
+        delete entity;
+    }
+}
+
 void EntityManager::Update()
 {
     for (auto entity : m_entitiesToRemove)

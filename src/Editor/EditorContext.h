@@ -9,6 +9,7 @@
 #include "Loggers/EditorLogSink.h"
 #include "Models/EditorConfiguration.h"
 #include "Models/ProjectConfiguration.h"
+#include "Render/RenderView.h"
 
 namespace DreamEngine::Editor
 {

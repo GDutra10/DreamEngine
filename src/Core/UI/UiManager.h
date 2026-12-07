@@ -26,7 +26,7 @@ class CORE_API UiManager
     static void Render();
     static void EndRender();
     static void Shutdown();
-    static void AddFont(Font* font);
+    static bool AddFont(Font* font);
 
     // hook data
     static void Set(UiInstance* instance, const std::string& prop, std::string& value);

@@ -250,207 +250,22 @@ void SceneController::LoadScene()
     Scene* scene = Application::Instance().GetGame()->GetActiveScene();
     SceneDefinition* sceneDefinition = m_editorContext.GetSceneData();
 
-    if (scene == nullptr)
+    if (scene == nullptr || sceneDefinition == nullptr)
     {
         Logger::LogWarning<SceneController>("There is no SceneData loaded!");
         return;
     }
 
+    // Reset Editor state
     m_editorContext.GetEditorScene()->SetMainCameraEntity(nullptr);
     m_editorContext.SetSelectedEntity(nullptr);
     m_editorContext.SetIsViewSceneData(false);
 
+    // Reset existing entities
     m_editorContext.GetEntityManager()->Reset();
 
-    Color* backgroundColor = scene->GetBackgroundColor();
-    backgroundColor->blue = sceneDefinition->backgroundColor.blue;
-    backgroundColor->red = sceneDefinition->backgroundColor.red;
-    backgroundColor->green = sceneDefinition->backgroundColor.green;
-    backgroundColor->alpha = sceneDefinition->backgroundColor.alpha;
-
-    GlobalLight* globalLight = scene->GetGlobalLight();
-
-    globalLight->transform.SetPosition({
-        sceneDefinition->globalLight.transform.position.x,
-        sceneDefinition->globalLight.transform.position.y,
-        sceneDefinition->globalLight.transform.position.z,
-    });
-
-    globalLight->transform.SetScale({
-        sceneDefinition->globalLight.transform.scale.x,
-        sceneDefinition->globalLight.transform.scale.y,
-        sceneDefinition->globalLight.transform.scale.z,
-    });
-
-    globalLight->transform.SetRotation({
-        sceneDefinition->globalLight.transform.rotation.x,
-        sceneDefinition->globalLight.transform.rotation.y,
-        sceneDefinition->globalLight.transform.rotation.z,
-    });
-
-    globalLight->directionalLight.color.red = sceneDefinition->globalLight.directionalLight.color.red;
-    globalLight->directionalLight.color.green = sceneDefinition->globalLight.directionalLight.color.green;
-    globalLight->directionalLight.color.blue = sceneDefinition->globalLight.directionalLight.color.blue;
-    globalLight->directionalLight.color.alpha = sceneDefinition->globalLight.directionalLight.color.alpha;
-    globalLight->directionalLight.specular.x = sceneDefinition->globalLight.directionalLight.specular.x;
-    globalLight->directionalLight.specular.y = sceneDefinition->globalLight.directionalLight.specular.y;
-    globalLight->directionalLight.specular.z = sceneDefinition->globalLight.directionalLight.specular.z;
-    globalLight->directionalLight.influence = sceneDefinition->globalLight.directionalLight.influence;
-
-    Entity* mainCameraEntity = nullptr;
-    vector<Entity*> entities = CreateEntities();
-
-    SetParentAndChildren(mainCameraEntity, entities);
-
-    if (mainCameraEntity != nullptr)
-        scene->SetMainCameraEntity(mainCameraEntity);
+    // Reconstruct scene
+    scene->ApplyDefinition(*sceneDefinition);
 
     Logger::LogTrace<SceneController>("Finish");
-}
-
-vector<Entity*> SceneController::CreateEntities()
-{
-    vector<Entity*> entities;
-
-    for (auto& entityConfig : m_editorContext.GetSceneData()->entities)
-    {
-        Entity* entity = m_editorContext.GetEntityManager()->AddEntity(entityConfig.tag);
-        entity->SetActive(entityConfig.isActive);
-        entity->GetName() = entityConfig.name;
-        entity->SetIdentifier(entityConfig.identifier);
-
-        TransformComponent& transform = entity->GetComponent<TransformComponent>();
-        transform.SetPosition({entityConfig.transform.position.x, entityConfig.transform.position.y, entityConfig.transform.position.z});
-        transform.SetScale({entityConfig.transform.scale.x, entityConfig.transform.scale.y, entityConfig.transform.scale.z});
-        transform.SetRotation({entityConfig.transform.rotation.x, entityConfig.transform.rotation.y, entityConfig.transform.rotation.z});
-
-        if (!entityConfig.components.mesh.resourceId.empty())
-        {
-            MeshComponent& meshComponent = entity->GetComponent<MeshComponent>();
-            meshComponent.mesh = ResourceManager::Instance().GetMesh(entityConfig.components.mesh.resourceId);
-            meshComponent.has = true;
-        }
-
-        if (!entityConfig.components.material.resourceId.empty())
-        {
-            MaterialComponent& materialComponent = entity->GetComponent<MaterialComponent>();
-            materialComponent.material = ResourceManager::Instance().GetMaterial(entityConfig.components.material.resourceId);
-            materialComponent.has = true;
-        }
-
-        if (!entityConfig.components.script.className.empty() && !entityConfig.components.script.assemblyName.empty())
-        {
-            ScriptComponent& scriptComponent = entity->GetComponent<ScriptComponent>();
-            scriptComponent.script = ResourceManager::Instance().GetScript(
-                entityConfig.components.script.className,
-                entityConfig.components.script.assemblyName
-            );
-            
-            if (scriptComponent.script != nullptr)
-                scriptComponent.has = true;
-        }
-
-        if (entityConfig.components.camera.has)
-        {
-            CameraComponent& cameraComponent = entity->GetComponent<CameraComponent>();
-            cameraComponent.has = true;
-            cameraComponent.fovDegree = entityConfig.components.camera.fovDegree;
-            cameraComponent.near = entityConfig.components.camera.near;
-            cameraComponent.far = entityConfig.components.camera.far;
-        }
-
-        if (!entityConfig.components.ui.resourceId.empty())
-        {
-            UiComponent& uiComponent = entity->GetComponent<UiComponent>();
-            uiComponent.has = true;
-            uiComponent.zOrder = entityConfig.components.ui.zOrder;
-            uiComponent.content = ResourceManager::Instance().GetUiContent(entityConfig.components.ui.resourceId);
-        }
-
-        if (entityConfig.components.collider.has)
-        {
-            ColliderComponent& colliderComponent = entity->GetComponent<ColliderComponent>();
-            colliderComponent.has = true;
-            colliderComponent.enabled = entityConfig.components.collider.enabled;
-            colliderComponent.isTrigger = entityConfig.components.collider.isTrigger;
-            colliderComponent.center.x = entityConfig.components.collider.center.x;
-            colliderComponent.center.y = entityConfig.components.collider.center.y;
-            colliderComponent.center.z = entityConfig.components.collider.center.z;
-            colliderComponent.size.x = entityConfig.components.collider.size.x;
-            colliderComponent.size.y = entityConfig.components.collider.size.y;
-            colliderComponent.size.z = entityConfig.components.collider.size.z;
-        }
-
-        if (entityConfig.components.audioEmitter.has)
-        {
-            AudioEmitterComponent& emitterComponent = entity->GetComponent<AudioEmitterComponent>();
-            emitterComponent.has = true;
-            emitterComponent.enabled = entityConfig.components.audioEmitter.enabled;
-            emitterComponent.spatial = entityConfig.components.audioEmitter.spatial;
-            emitterComponent.minDistance = entityConfig.components.audioEmitter.minDistance;
-            emitterComponent.maxDistance = entityConfig.components.audioEmitter.maxDistance;
-            emitterComponent.pitch = entityConfig.components.audioEmitter.pitch;
-            emitterComponent.volume = entityConfig.components.audioEmitter.volume;
-        }
-
-        if (entityConfig.components.audioListener.has)
-        {
-            AudioListenerComponent& listenerComponent = entity->GetComponent<AudioListenerComponent>();
-            listenerComponent.has = true;
-            listenerComponent.enabled = entityConfig.components.audioListener.enabled;
-        }
-
-        entities.push_back(entity);
-    }
-
-    return entities;
-}
-
-void SceneController::SetParentAndChildren(Entity*& mainCameraEntity, vector<Entity*> entities)
-{
-    SceneDefinition* sceneDefinition = m_editorContext.GetSceneData();
-
-    for (auto& entityConfig : sceneDefinition->entities)
-    {
-        const vector<std::string>& childIds = entityConfig.components.children.childIdentifiers;
-        const std::string& parentId = entityConfig.components.parent.parentIdentifier;
-
-        auto itEnt = std::ranges::find_if(entities, [&](Entity* e) { return e->GetIdentifier() == entityConfig.identifier; });
-
-        if (itEnt == entities.end())
-            continue;
-
-        Entity* entity = *itEnt;
-
-        if (entityConfig.identifier == sceneDefinition->mainCameraEntityIdentifier)
-            mainCameraEntity = entity;
-
-        // children
-        if (!childIds.empty())
-        {
-            auto& childrenComponent = entity->GetComponent<ChildrenComponent>();
-            childrenComponent.has = true;
-
-            // filter all entities whose id is in childIds
-            auto children_view = entities | std::views::filter([&](Entity* e) { return std::ranges::find(childIds, e->GetIdentifier()) != childIds.end(); });
-
-            for (Entity* child : children_view)
-            {
-                // skip self / duplicates
-                //&& std::ranges::find(childrenComponent.children, child) != childrenComponent.children.end())
-                if (child->GetIdentifier() != entity->GetIdentifier())
-                    childrenComponent.children.push_back(child);
-            }
-        }
-
-        // parent
-        if (!parentId.empty())
-        {
-            auto itParent = std::ranges::find_if(entities, [&](Entity* e) { return e->GetIdentifier() == parentId; });
-
-            auto& parentComponent = entity->GetComponent<ParentComponent>();
-            parentComponent.parent = (itParent != entities.end()) ? *itParent : nullptr;
-            parentComponent.has = true;
-        }
-    }
 }

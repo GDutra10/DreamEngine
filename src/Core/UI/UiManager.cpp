@@ -67,9 +67,9 @@ void UiManager::Shutdown()
     return m_sUiManager.m_pUiHandler->Shutdown();
 }
 
-void UiManager::AddFont(Font* font)
+bool UiManager::AddFont(Font* font)
 {
-    m_sUiManager.m_pUiHandler->AddFont(font);
+    return m_sUiManager.m_pUiHandler->AddFont(font);
 }
 
 void UiManager::Set(UiInstance* instance, const std::string& prop, std::string& value)

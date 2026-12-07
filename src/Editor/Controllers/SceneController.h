@@ -28,8 +28,6 @@ private:
     EditorContext& m_editorContext;
     SceneDefinition* m_pOriginalSceneData;
     void LoadScene();
-    vector<Entity*> CreateEntities();
-    void SetParentAndChildren(Entity*& mainCameraEntity, vector<Entity*> entities);
     /*static SceneData* ReadSceneFile(const std::string& filePath);*/
 };
 

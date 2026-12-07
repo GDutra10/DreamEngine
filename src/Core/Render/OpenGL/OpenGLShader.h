@@ -13,6 +13,12 @@ class OpenGLShader : public Shader
    public:
     explicit OpenGLShader(int id) { this->id = id; }
 
+    ~OpenGLShader() override
+    {
+        if (id != 0)
+            glDeleteProgram(id);
+    }
+
     // activate the shader
     void Use() override { glUseProgram(id); }
 

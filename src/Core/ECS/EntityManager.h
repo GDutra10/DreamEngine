@@ -11,6 +11,7 @@ class CORE_API EntityManager
 {
    public:
     EntityManager();
+    ~EntityManager();
 
     void Update();
 

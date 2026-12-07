@@ -1,4 +1,5 @@
 #include "TransformComponent.h"
+#include <cmath>
 #include <glm/gtx/euler_angles.hpp>
 #include "glm/gtx/quaternion.hpp"
 
@@ -42,9 +43,22 @@ glm::vec3 TransformComponent::GetScale()
 
 glm::vec3 TransformComponent::GetRotation()
 {
+    constexpr float epsilon = 0.000001f;
+
+    const glm::vec3 scale = GetScale();
+
+    if (scale.x <= epsilon || scale.y <= epsilon || scale.z <= epsilon)
+        return glm::vec3(0.0f);
+
+    glm::mat4 rotationMatrix(1.0f);
+    rotationMatrix[0] = glm::vec4(glm::vec3(transform[0]) / scale.x, 0.0f);
+    rotationMatrix[1] = glm::vec4(glm::vec3(transform[1]) / scale.y, 0.0f);
+    rotationMatrix[2] = glm::vec4(glm::vec3(transform[2]) / scale.z, 0.0f);
+
     glm::vec3 eulerAngles;
-    glm::extractEulerAngleYXZ(transform, eulerAngles.y, eulerAngles.x, eulerAngles.z);
-    return glm::degrees(eulerAngles); // Convert to degrees for easier editing
+    glm::extractEulerAngleYXZ(rotationMatrix, eulerAngles.y, eulerAngles.x, eulerAngles.z);
+
+    return glm::degrees(eulerAngles);
 }
 
 glm::vec3 TransformComponent::GetForward() const
@@ -74,9 +88,21 @@ void TransformComponent::SetPosition(const glm::vec3& position)
 
 void TransformComponent::SetScale(const glm::vec3& scale)
 {
-    transform[0][0] = scale.x;
-    transform[1][1] = scale.y;
-    transform[2][2] = scale.z;
+    constexpr float epsilon = 0.000001f;
+
+    // Preserve the current rotation.
+    const glm::vec3 currentScale = GetScale();
+
+    if (currentScale.x <= epsilon || currentScale.y <= epsilon || currentScale.z <= epsilon)
+        return;
+
+    // Only support positive, non-degenerate scales for now.
+    if (!std::isfinite(scale.x) || !std::isfinite(scale.y) || !std::isfinite(scale.z) || scale.x <= epsilon || scale.y <= epsilon || scale.z <= epsilon)
+        return;
+
+    transform[0] *= scale.x / currentScale.x;
+    transform[1] *= scale.y / currentScale.y;
+    transform[2] *= scale.z / currentScale.z;
 }
 
 void TransformComponent::SetRotation(const glm::vec3& rotation)

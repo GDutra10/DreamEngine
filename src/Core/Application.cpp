@@ -73,30 +73,34 @@ bool Application::Run(Game* game, ApplicationOptions& options)
         m_game = game;
         m_renderPipeline->Initialize(m_renderAPI, m_window, options.windowConfiguration.width, options.windowConfiguration.height, options.defaultRenderMask);
 
-        // TODO: Load the assets(ResourceManager) by the first scene file
-        // TODO: Initialize entities from the first scene file
+        // Request startup scene
+        if (m_game->GetActiveScene() == nullptr)
+        {
+            if (!m_game->ChangeActiveScene())
+                throw std::runtime_error("Could not initialize startup scene");
+        }
 
         while (true)
         {
-            if (m_game->GetActiveScene() == nullptr)
-            {
-                if (!m_game->ChangeActiveScene())
-                {
-                    throw std::runtime_error("Could not initialize startup scene");
-                }
-            }
-
             if (glfwWindowShouldClose(m_window))
                 break;
 
-             // update window size
+            // Process pending scene transition
+            m_game->ProcessPendingSceneChange();
+
+            Scene* currentScene = m_game->GetActiveScene();
+
+            if (currentScene == nullptr)
+                throw std::runtime_error("No active scene");
+
+            // update window size
             glfwGetWindowSize(m_window, &options.windowConfiguration.width, &options.windowConfiguration.height);
 
             m_game->width = options.windowConfiguration.width;
             m_game->height = options.windowConfiguration.height;
 
             // show cursor
-            glfwSetInputMode(m_window, GLFW_CURSOR, m_game->GetActiveScene()->GetShowCursor() ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED);
+            glfwSetInputMode(m_window, GLFW_CURSOR, currentScene->GetShowCursor() ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED);
 
             // per-frame time logic
             const float currentFrame = static_cast<float>(glfwGetTime());
@@ -104,7 +108,6 @@ bool Application::Run(Game* game, ApplicationOptions& options)
             m_lastFrame = currentFrame;
 
             // update scene and entities
-            Scene* currentScene = game->GetActiveScene();
             currentScene->Update(m_deltaTime);
 
             // render
@@ -112,7 +115,7 @@ bool Application::Run(Game* game, ApplicationOptions& options)
             {
                 int displayW, displayH;
                 glfwGetFramebufferSize(m_window, &displayW, &displayH);
-                
+
                 game->width = displayW;
                 game->height = displayH;
 

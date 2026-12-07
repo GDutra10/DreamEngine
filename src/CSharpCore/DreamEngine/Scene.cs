@@ -74,12 +74,24 @@ public class Scene
         CameraEntity = Entities[entityId];
     }
 
+    internal void ClearEntities()
+    {
+        foreach (var entity in Entities.Values)
+            entity.ReleaseScript();
+
+        foreach (var entity in EntitiesToAdd.Values)
+            entity.ReleaseScript();
+
+        Entities.Clear();
+        EntitiesToAdd.Clear();
+    }
+
     public void ChangeScene(string sceneName)
     {
         if (!SceneManager.ChangeScene(sceneName))
             return;
 
-        Entities.Clear();
+        ClearEntities();
     }
 
     internal Entity CreateEntity(uint id)

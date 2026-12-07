@@ -120,7 +120,14 @@ add_subdirectory(${RMLUI_DIR})
 
 # ---- Game distribution template ----
 if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
-    set(DREAMENGINE_TEMPLATE_SYNC_DIRECTORY "" CACHE PATH "Additional output directory for the distribution template")
+    if(MSVC)
+        set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
+        set(CMAKE_INSTALL_DEBUG_LIBRARIES FALSE)
+        set(CMAKE_INSTALL_DEBUG_LIBRARIES_ONLY FALSE)
+
+        include(InstallRequiredSystemLibraries)
+    endif()
+
     add_custom_target(PrepareDistributionTemplate
         COMMAND "${CMAKE_COMMAND}"
             "-DBUILD_CONFIGURATION=$<CONFIG>"
@@ -131,10 +138,10 @@ if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
             "-DASSIMP_FILE=$<TARGET_FILE:assimp>"
             "-DMANAGED_FRAMEWORK_FILE=${CMAKE_BINARY_DIR}/bin/Managed/DreamEngine.dll"
             "-DDOTNET_RUNTIME_DIRECTORY=${CMAKE_BINARY_DIR}/bin/Runtime/DotNet"
-            "-DSYNC_OUTPUT_DIRECTORY=${DREAMENGINE_TEMPLATE_SYNC_DIRECTORY}"
+            "-DMSVC_RUNTIME_FILES=${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS}"
             -P "${CMAKE_SOURCE_DIR}/scripts/PrepareDistributionTemplate.cmake"
 
-        COMMENT "Preparing DreamEngine Windows-x64 distribution template"
+        COMMENT "Preparing DreamEngine Windows-x64 distribution template ($<CONFIG>)"
 
         VERBATIM
         USES_TERMINAL
@@ -148,4 +155,6 @@ if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
         CSharpCore
         PrepareDotNetRuntime
     )
+
+    add_dependencies(Editor PrepareDistributionTemplate)
 endif()

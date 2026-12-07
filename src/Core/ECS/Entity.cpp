@@ -154,67 +154,90 @@ void Entity::ApplyDefinition(const EntityDefinition& definition)
     GetTag() = definition.tag;
     SetActive(definition.isActive);
 
-    TransformComponent& transform = GetComponent<TransformComponent>();
+    ResourceManager& resourceManager = ResourceManager::Instance();
+    const auto& components = definition.components;
 
+    // Transform
+    TransformComponent& transform = GetComponent<TransformComponent>();
     transform.SetPosition({definition.transform.position.x, definition.transform.position.y, definition.transform.position.z});
     transform.SetRotation({definition.transform.rotation.x, definition.transform.rotation.y, definition.transform.rotation.z});
     transform.SetScale({definition.transform.scale.x, definition.transform.scale.y, definition.transform.scale.z});
 
-    // components
-    // the children/parent is handle when add the Entity in entityManager.Add(tag, parent) do not do manually here!
+    // Parent and children are handled externally.
 
+    // Material
     MaterialComponent& material = GetComponent<MaterialComponent>();
-    material.has = !definition.components.material.resourceId.empty();
+    material.has = !components.material.resourceId.empty();
+    material.material = material.has ? resourceManager.GetMaterial(components.material.resourceId) : nullptr;
 
-    if (material.has)
-        material.material = ResourceManager::Instance().GetMaterial(definition.components.material.resourceId);
-
+    // Mesh
     MeshComponent& mesh = GetComponent<MeshComponent>();
+    mesh.has = !components.mesh.resourceId.empty();
+    mesh.mesh = mesh.has ? resourceManager.GetMesh(components.mesh.resourceId) : nullptr;
 
-    if (!definition.components.mesh.resourceId.empty())
-    {
-        mesh.has = true;
-        mesh.mesh = ResourceManager::Instance().GetMesh(definition.components.mesh.resourceId);
-    }
-
+    // Script
     ScriptComponent& script = GetComponent<ScriptComponent>();
-    script.has = !definition.components.script.resourceId.empty();
+    script.has = !components.script.resourceId.empty();
+    script.script = script.has ? resourceManager.GetScript(components.script.resourceId) : nullptr;
 
-    if (script.has)
-        script.script = ResourceManager::Instance().GetScript(definition.components.script.resourceId);
-
+    // Camera
     CameraComponent& camera = GetComponent<CameraComponent>();
-    camera.has = definition.components.camera.has;
+    camera.has = components.camera.has;
 
     if (camera.has)
     {
-        camera.far = definition.components.camera.far;
-        camera.near = definition.components.camera.near;
-        camera.fovDegree = definition.components.camera.fovDegree;
+        camera.far = components.camera.far;
+        camera.near = components.camera.near;
+        camera.fovDegree = components.camera.fovDegree;
     }
 
+    // UI
     UiComponent& ui = GetComponent<UiComponent>();
-    ui.has = definition.components.ui.has;
+    ui.has = components.ui.has;
+    ui.content = ui.has && !components.ui.resourceId.empty() ? resourceManager.GetUiContent(components.ui.resourceId) : nullptr;
 
     if (ui.has)
     {
-        ui.content = ResourceManager::Instance().GetUiContent(definition.components.ui.resourceId);
-        ui.zOrder = definition.components.ui.zOrder;
+        ui.zOrder = components.ui.zOrder;
     }
 
+    // Collider
     ColliderComponent& collider = GetComponent<ColliderComponent>();
-    collider.has = definition.components.collider.has;
+    collider.has = components.collider.has;
 
     if (collider.has)
     {
-        collider.center.x = definition.components.collider.center.x;
-        collider.center.y = definition.components.collider.center.y;
-        collider.center.z = definition.components.collider.center.z;
-        collider.size.x = definition.components.collider.size.x;
-        collider.size.y = definition.components.collider.size.y;
-        collider.size.z = definition.components.collider.size.z;
-        collider.enabled = definition.components.collider.enabled;
-        collider.isTrigger = definition.components.collider.isTrigger;
+        collider.center.x = components.collider.center.x;
+        collider.center.y = components.collider.center.y;
+        collider.center.z = components.collider.center.z;
+        collider.size.x = components.collider.size.x;
+        collider.size.y = components.collider.size.y;
+        collider.size.z = components.collider.size.z;
+        collider.enabled = components.collider.enabled;
+        collider.isTrigger = components.collider.isTrigger;
+    }
+
+    // Audio Emitter
+    AudioEmitterComponent& audioEmitter = GetComponent<AudioEmitterComponent>();
+    audioEmitter.has = components.audioEmitter.has;
+
+    if (audioEmitter.has)
+    {
+        audioEmitter.enabled = components.audioEmitter.enabled;
+        audioEmitter.volume = components.audioEmitter.volume;
+        audioEmitter.pitch = components.audioEmitter.pitch;
+        audioEmitter.spatial = components.audioEmitter.spatial;
+        audioEmitter.minDistance = components.audioEmitter.minDistance;
+        audioEmitter.maxDistance = components.audioEmitter.maxDistance;
+    }
+
+    // Audio Listener
+    AudioListenerComponent& audioListener = GetComponent<AudioListenerComponent>();
+    audioListener.has = components.audioListener.has;
+
+    if (audioListener.has)
+    {
+        audioListener.enabled = components.audioListener.enabled;
     }
 }
 

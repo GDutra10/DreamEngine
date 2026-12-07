@@ -132,9 +132,6 @@ add_executable(Editor
     UI/Windows/TextEditorWindow.h
     UI/Windows/TextEditorWindow.cpp
 
-    Vendors/stb_image.h
-    Vendors/stb_image.cpp
-
     Vendors/imgui/imconfig.h
     Vendors/imgui/imgui.cpp
     Vendors/imgui/imgui.h
@@ -177,6 +174,10 @@ target_link_libraries(Editor PRIVATE
     glad
     assimp
     nlohmann_json
+)
+
+target_compile_definitions(Editor PRIVATE
+    DREAMENGINE_BUILD_CONFIGURATION="$<CONFIG>"
 )
 
 # Include directories
